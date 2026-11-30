@@ -52,6 +52,34 @@ certifications (all checked at compile time by
     axioms) that for all $`2 \le t < 10^{15}`$, $`N(t) \le 8`$,
     $`N(t) = 8 \iff t = 3003`$, and $`N(t) \le 6`$ when $`t \neq 3003`$.
 
+*   **Exhaustive Computational Search Record** ($`2 \le t \le 10^{68}`$, with
+    Pass H9 to $`10^{72}`$): Documented in
+    [docs/outer_triangle_investigation.md](docs/outer_triangle_investigation.md)
+    (§9.1), the project's audited C++17/OpenMP/GMP modular sieve
+    (`exp1_h7_sieve`, $`b_{\max} = 115`$, `208,165,244,045,451` candidates
+    verified in `810.881 s`) extends the exhaustive search for Singmaster's
+    conjecture to **$`t \le 10^{68}`$** — **8 orders of magnitude**
+    ($`10^8\times`$) beyond the prior peer-reviewed journal record of
+    Blokhuis–Brouwer–de Weger (2017, *Integers* 17, #A64, $`10^{60}`$) and **6
+    orders of magnitude** ($`10^6\times`$) beyond the Ramirez / NthDS web
+    certificate (Aug 2026, OEIS A003015, non-peer-reviewed, $`10^{62}`$). Across
+    all $`2 \le t \le 10^{68}`$, there are **zero new collisions**: every
+    $`t \le 10^{68}`$ with $`N(t) \ge 5`$ is strictly one of the 7 sporadic
+    collisions $`t \le 24310`$ (unique maximum $`N(3003) = 8`$) or
+    Lind–Singmaster $`i = 2`$ (`61218182743304701891431482520`, $`N = 6`$). In
+    addition, Pass H9 ($`9 \le b \le 121`$) certifies to $`10^{72}`$ and targeted
+    H2 pair searches (`exp2_h2_pairs`) cover selected unsolved pairs up to
+    $`10^{80}`$–$`10^{130}`$ with zero new hits (cutting the combined
+    random-model expected residual by $`1.14 \times 10^8\times`$ relative to
+    $`10^{60}`$, down to $`3.177 \times 10^{-30}`$). Identically to
+    Blokhuis–Brouwer–de Weger (2017), the $`10^{68}`$ certification combines
+    the modular sieve with the 9 unconditional peer-reviewed solved Diophantine
+    pairs, while unpruned sanity checks independently verify all pairs without
+    external theorems up to $`10^{18}`$ ($`m \ge 3`$), $`10^{26}`$ ($`m \ge 5`$),
+    and $`10^{32}`$ ($`m \ge 8`$). (This repository contains the Lean 4
+    formalization and `docs/`; the C++ sieve benchmark runs and hashes are
+    documented in `docs/outer_triangle_investigation.md` §9.1.)
+
 *   **Classification of `(4, 5)` Pascal's Triangle Collisions** (conditional on
     Matveev 2000):
     [Main.lean](SingmastersConjecture/FourFive/Main.lean) proves
@@ -93,11 +121,10 @@ certifications (all checked at compile time by
     the falling-factorial Runge rigidity contrast
     ([FallingFactorial.lean](SingmastersConjecture/Outer/FallingFactorial.lean)).
 
-*   **Exhaustive C++/GMP Search & Zone C Obstruction Map (H1–H9)**:
-    Audited C++17/OpenMP/GMP searches verify zero new sporadic collisions up to
-    $`10^{68}`$ (with Pass H9 $`b \ge 9`$ reaching $`10^{72}`$), alongside
-    proofs of a genus-2 rational-point quotient $`Q_{3,5}`$ for `(3, 5)` and a
-    3-tier Runge dichotomy for falling factorials. See [Outer-Triangle
+*   **H1–H9 Analytic Audits & Zone C Obstruction Map**: Proves a new
+    genus-2 rational-point quotient $`Q_{3,5}`$ for `(3, 5)` and resolves the
+    exact 3-tier Runge dichotomy for falling factorials alongside systematic
+    audits of all nine outer-triangle hypotheses (H1–H9). See [Outer-Triangle
     Investigation (R1 and H1–H9)](docs/outer_triangle_investigation.md) and the
     [Next Investigation Guide](docs/next_investigation.md).
 
