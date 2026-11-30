@@ -27,36 +27,83 @@ Math.* 73(3), 1137–1177).
 Beyond the baseline MRSTT interior theorem, this project proves and verifies the
 following original Lean 4 theorems, structural refutations, and computational
 certifications (all checked at compile time by
-[AxiomAudit.lean](SingmastersConjecture/AxiomAudit.lean) across **251**
+[AxiomAudit.lean](SingmastersConjecture/AxiomAudit.lean) across **298**
 `keyTheorems` and every module constant strictly within
 `{propext, Classical.choice, Quot.sound}`, with zero `sorry` and zero
 `native_decide`):
 
-*   **Strongest Unconditional Global Bound Verified in Lean 4** ($`N(t) = O(\sqrt{\log t})`$):
-    [SqrtLogBound.lean](SingmastersConjecture/Outer/SqrtLogBound.lean) and its
-    seven sub-modules under `SingmastersConjecture/Outer/SqrtLogBound/` prove
+*   **Strongest Unconditional Global Bound Verified in Lean 4** ($`N(t) = O(\sqrt{\log t})`$, explicit $`N(t) \le 420\sqrt{\log t}`$):
+    [SharpHybridBound.lean](SingmastersConjecture/Outer/SharpHybridBound.lean),
+    [SharpSqrtLogBound.lean](SingmastersConjecture/Outer/SharpSqrtLogBound.lean),
+    [SqrtLogBound.lean](SingmastersConjecture/Outer/SqrtLogBound.lean), and ten
+    sub-modules under `SingmastersConjecture/Outer/SqrtLogBound/` prove
     unconditionally from Mathlib + `mrstt` (via complex Bernoulli–Stirling
     curve continuation, type-II Hermite–Padé Wronskian stability, Pólya's
-    extended Chebyshev theorem, shifted-binomial Bombieri–Pila determinants,
-    recentered real Wronskian lower bounds, and dyadic interval summation) that
+    extended Chebyshev theorem, linear $`d_n = 1`$ + quadratic $`d_n = 2`$
+    shifted-binomial Bombieri–Pila determinants, recentered real Wronskian lower
+    bounds, and $`(1 + 1/32)`$ geometric-shell summation) that
 
     $$N(t) = O(\sqrt{\log t})$$
 
-    (`multiplicity_isBigO_sqrt_log`, explicit witnesses
-    $`N(t) \le 28{,}400\sqrt{\log t}`$ in `multiplicity_le_28400_sqrt_log` and
-    $`N(t) \le 30{,}000\sqrt{\log t}`$ in `multiplicity_le_sqrt_log`), improving
+    (`multiplicity_isBigO_sqrt_log`, sharpest explicit hybrid witness
+    $`N(t) \le 420\sqrt{\log t}`$ in `multiplicity_le_420_sqrt_log` — **`67.6×`
+    sharper** than the initial $`28{,}400\sqrt{\log t}`$ in
+    `multiplicity_le_28400_sqrt_log`, alongside pure-$`d_n = 2`$
+    $`N(t) \le 650\sqrt{\log t}`$ in `multiplicity_le_650_sqrt_log`), improving
     on Kane's (2007) best previously published unconditional bound
     $`O((\log t)(\log\log\log t) / (\log\log t)^3)`$ by cutting the exponent on
     $`\log t`$ from $`1`$ to $`1/2`$ (and unconditionally beating
     Abbott–Erdős–Hanson's 1974 Cramér-conditional $`O((\log t)^{2/3 + \varepsilon})`$
-    bound), together with the conditional refinement $`N(t) = o(\sqrt{\log t})`$
-    under `BulkSmoothnessHypothesis` (`multiplicity_isLittleO_sqrt_log_of_BS`).
-    See also [StrongGlobalBound.lean](SingmastersConjecture/Outer/StrongGlobalBound.lean)
+    bound), together with the conditional refinements $`N(t) = o(\sqrt{\log t})`$
+    under `AllPrimesBulkSmoothnessHypothesis`
+    (`multiplicity_isLittleO_sqrt_log_of_allPrimes_bsa`) and
+    `BulkSmoothnessHypothesis` (`multiplicity_isLittleO_sqrt_log_of_BS`). See
+    also [StrongGlobalBound.lean](SingmastersConjecture/Outer/StrongGlobalBound.lean)
     and
     [ComplexCurve.lean](SingmastersConjecture/Outer/StrongGlobalBound/ComplexCurve.lean)
     for the intermediate Picard–Cauchy divided-difference bound
     $`N(t) = O(\log t \, (\log\log\log t)^2 / (\log\log t)^3)`$
     (`multiplicity_le_strong_global_bound`, `C = 25000`, `T ≥ 16`).
+
+*   **Unconditional Prime-Anatomy Multiplicity Bounds & Two-Sided Pinch**:
+    [PrimeAnatomyBounds.lean](SingmastersConjecture/Outer/PrimeAnatomyBounds.lean)
+    proves unconditionally from Mathlib + `mrstt` that:
+    1.  **Normal-Order Integers** ($`\omega(t) = O(\log\log t)`$, $`100\%`$
+        asymptotic density by Hardy–Ramanujan):
+        $`N(t) = O(\sqrt{\log\log t})`$
+        (`multiplicity_isBigO_sqrt_loglog_of_omega_isBigO_loglog`).
+    2.  **Largest Prime-Power Divisor $`Q^+(t) = \max_{p \mid t} p^{v_p(t)} > \log t`$**:
+        $`N(t) \le \max(6, 2\log t / (\log Q^+(t) - \log\log t) + 2)`$ for all
+        $`t \ge 16`$ (`multiplicity_le_of_maxPrimePow`, giving $`N(t) = O(1)`$
+        whenever $`Q^+(t) \ge t^\delta`$ and $`N(t) = o(\sqrt{\log t})`$ whenever
+        $`\log Q^+(t) / \sqrt{\log t} \to \infty`$).
+    3.  **Sub-Primorial $`\omega(t)`$, Sub-Exponential Radical, & Rough Tail**:
+        $`\omega(t) = o(\log t / \log\log t)`$, $`\log\operatorname{rad}(t) = o(\log t)`$,
+        or $`\sqrt{\log t} = o(\log R_{\mathrm{all}}(t; (\log t)^A))`$ ($`\forall A \ge 2`$)
+        each unconditionally imply $`N(t) = o(\sqrt{\log t})`$
+        (`multiplicity_isLittleO_sqrt_log_of_omega_littleO`,
+        `multiplicity_isLittleO_sqrt_log_of_log_radical_littleO`,
+        `multiplicity_isLittleO_sqrt_log_of_allRoughPart`).
+    4.  **Large-$`\Omega(t)`$ Polynomial Power Saving**: if $`K \ge 2`$,
+        $`\varepsilon > 0`$, and
+        $`\Omega(t) \ge (K + \varepsilon)\log t / \log\log t`$, then eventually
+        $`N(t) \le 3(\log t)^{1/K - \varepsilon / (2K(2K + \varepsilon))}`$
+        (`multiplicity_pow_saving_of_bigOmega_ge`).
+
+*   **Universal All-Primes Kummer Carry-Duality, `BS_all` & Shifted-Factor Incidence**:
+    [AllPrimesSmoothness.lean](SingmastersConjecture/Outer/AllPrimesSmoothness.lean)
+    removes the $`p > m`$ restriction from arithmetic residue compression via
+    exact Kummer carry-duality (`allPrimes_residue_and_bonus_valuation`,
+    `allPrimes_boundary_eq_two_mul_val`, `two_allPrimePows_linear_bound`,
+    `allPrimes_bulk_smoothness_dichotomy`, `bsa_implies_allPrimes_bsa`, and
+    `multiplicity_isLittleO_sqrt_log_of_allPrimes_bsa`).
+    [ShiftedFactorIncidence.lean](SingmastersConjecture/Outer/ShiftedFactorIncidence.lean)
+    formalizes the intra-block balanced multiplicative kernel
+    $`\mathcal{V}_0 \cap \ker(E^T)`$ (`shifted_factor_zpow_eq_one_iff`,
+    `shifted_factor_one_sub_div_zpow_eq_one_iff`, `witness_24310_balanced_kernel`),
+    Erdős's block smoothness cap (`erdos_smooth_factors_in_block_le`), and
+    universal coprime/adjacent leading-form irreducibility blocking classical
+    Runge's method (`adjacent_column_leading_form_irreducible_rat`).
 
 *   **Arithmetic Compression, `BS(A)` Dichotomy & Relation Lattices**:
     [BulkSmoothness.lean](SingmastersConjecture/Outer/BulkSmoothness.lean)
@@ -205,7 +252,7 @@ certifications (all checked at compile time by
 *   `SingmastersConjecture/Equidistribution/{Equidistribution,Fourier2D,IntegerExpSum,OscillatoryIntegral,Vaughan,WeylBound}.lean`
 *   `SingmastersConjecture/Prerequisites/{PerronFormula,StrongPNT,VinogradovExpSumProof,VinogradovMVT,ZetaBounds}.lean`
 
-### Outer-Triangle Extension Modules (21 Modules under `SingmastersConjecture/Outer/`)
+### Outer-Triangle Extension Modules (29 Modules under `SingmastersConjecture/Outer/`)
 
 | Module                                           | Hypotheses      | Lines | Key Verified Results                                                                                                                                                                                                                                                       |
 | :----------------------------------------------- | :-------------- | :---- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -222,14 +269,22 @@ certifications (all checked at compile time by
 | `Outer/StrongGlobalBound.lean`                   | H5 (Picard)     | 2020  | Divided-difference MVT, Vandermonde and factorial integer-point criteria, unconditional `N(t) = O(log t · (log₃ t)^2 / (log₂ t)^3)`, and Kane (2004) / `3 - δ` corollaries.                                                                                                |
 | `Outer/BulkSmoothness.lean`                      | `BS(A)` / H3    | 2834  | Large-prime-power residue decomposition, CRT dot-product divisibility, gap principle, two-large-prime-powers `O(log log t)` window collapse, Gram–Hadamard & Siegel rank bounds, `bulk_smoothness_dichotomy`, `o(√(log t))` reduction, and `r`-block relation lattices.     |
 | `Outer/Irreducibility.lean`                      | Zone C / H9     | 1448  | Falling-factorial critical-value monotonicity, shifted-power classification `(x)_m + c = Q(x)^r ↔ r = 2 ∧ m ∈ {2, 4}`, `no_poly_comp_binom_eq_binom`, Ehrenfeucht coprime irreducibility of `C(x, a) - C(y, b)`, and `zero_sum_height_floor`.                              |
-| `Outer/SqrtLogBound/BernoulliCurve.lean`         | `O(√(log t))`   | 3030  | Faulhaber–Bernoulli expansion, holomorphic Stirling–Bernoulli curve `nKC`, real-axis row approximation `abs_nat_sub_nKC_re_le`, and recentered perturbation bounds `localPerturb_bounds`.                                                                                  |
-| `Outer/SqrtLogBound/HermitePade.lean`            | `O(√(log t))`   | 5292  | Explicit type-II Hermite–Padé Wronskian identities for `(1, e^z, e^{2z})` and Cauchy contour Wronskian stability (`wronskian_stability_dn1`, `wronskian_stability_dn2`).                                                                                                   |
+| `Outer/SqrtLogBound/BernoulliCurve.lean`         | `O(√(log t))`   | 3556  | Faulhaber–Bernoulli expansion, holomorphic Stirling–Bernoulli curve `nKC`, real-axis row approximation `abs_nat_sub_nKC_re_le`, and baseline + parametric-`η` perturbation bounds (`localPerturb_bounds`, `localPerturb_bounds_gen`).                                      |
+| `Outer/SqrtLogBound/HermitePade.lean`            | `O(√(log t))`   | 6728  | Explicit type-II Hermite–Padé Wronskian identities for `(1, e^z, e^{2z})` and baseline + parametric-`(r₁, r₀)` Cauchy contour Wronskian stability (`wronskian_stability_dn1_gen`, `wronskian_stability_dn2_gen`).                                                          |
 | `Outer/SqrtLogBound/PolyaECT.lean`               | `O(√(log t))`   | 1072  | Real exponential Wronskian positivity, Pólya's extended Chebyshev theorem lower bound (`det_eval_ge_of_polya_ect`), and Cramer determinant elimination (`cramer_mul_det_le`).                                                                                              |
 | `Outer/SqrtLogBound/BinomialBP.lean`             | `O(√(log t))`   | 1373  | Chebyshev Vandermonde capacity bound (`abs_vandermonde_le_chebyshev`), shifted-binomial Bombieri–Pila determinant bound, integer quadratic relation extraction (`exists_int_quad_relation`), and explicit `stepABound_lt_half` / `stepAPert_lt_half` budgets.              |
 | `Outer/SqrtLogBound/StepAB.lean`                 | `O(√(log t))`   | 1858  | Subinterval regime arithmetic (`regimeNum_of_inSubintervalRegime`), algebraic nullspace coefficient extraction (`exists_coeffs_dn1`, `exists_coeffs_dn2`), and local exponential-polynomial relation `stepAB_local_relation`.                                              |
 | `Outer/SqrtLogBound/LocalWronskian.lean`         | `O(√(log t))`   | 1414  | Affine recentering of real Wronskians, real-to-complex Wronskian determinant bridge, Pólya–Wronskian ratio lower bound (`det_ge_of_wronskian_factor`), and local Step D contradiction (`false_of_local_wronskian_ratio_dn1`, `false_of_local_wronskian_ratio_dn2`).        |
 | `Outer/SqrtLogBound/DyadicSum.lean`              | `O(√(log t))`   | 908   | Dyadic interval covering of `[C √(log t), M₀]`, explicit tail constant `tailCoeff 3550 ≤ 14199`, global `multiplicity_le_28400_sqrt_log_of_subinterval`, and `o(√(log t))` synthesis with `BulkSmoothnessHypothesis`.                                                      |
-| `Outer/SqrtLogBound.lean`                        | `O(√(log t))`   | 805   | End-to-end proof of `subintervalBoundProp_holds` and unconditional flagship theorems `multiplicity_le_28400_sqrt_log`, `multiplicity_le_sqrt_log`, `multiplicity_isBigO_sqrt_log`, plus `multiplicity_isLittleO_sqrt_log_of_BS`.                                           |
+| `Outer/SqrtLogBound.lean`                        | `O(√(log t))`   | 805   | End-to-end proof of `subintervalBoundProp_holds` and unconditional baseline theorems `multiplicity_le_28400_sqrt_log`, `multiplicity_le_sqrt_log`, `multiplicity_isBigO_sqrt_log`, plus `multiplicity_isLittleO_sqrt_log_of_BS`.                                           |
+| `Outer/SqrtLogBound/SharpStepAB.lean`            | `650 √(log t)`  | 1437  | Sharp `d_n = 2` Step A/B parameter budget (`cDisk = 27/250`, `epsParam = 137/1000`, `gammaWidth = 1201/10^6`, `190×` wider subintervals).                                                                                                                                  |
+| `Outer/SqrtLogBound/SharpBinomialBP1.lean`       | `420 √(log t)`  | 600   | Linear (`d_n = 1`, `2m × 2m`) shifted-binomial Bombieri–Pila Vandermonde/Cauchy evaluation determinant bound and integer linear relation extraction.                                                                                                                       |
+| `Outer/SqrtLogBound/SharpStepAB1.lean`           | `420 √(log t)`  | 1356  | End-to-end linear (`d_n = 1`) Step A–D subinterval bound `sharp1SubintervalBoundProp_holds` (`r₁ = 9/4`, `r₀ = 237/100`, `ε = 103/500`, `γ = 93/5000`).                                                                                                                    |
+| `Outer/SharpSqrtLogBound.lean`                   | `650 √(log t)`  | 1378  | `(1 + 1/32)` geometric-shell covering and pure-`d_n = 2` unconditional bound `multiplicity_le_650_sqrt_log` (`N(t) ≤ 650 √(log t)`).                                                                                                                                       |
+| `Outer/SharpHybridBound.lean`                    | `420 √(log t)`  | 948   | Hybrid `d_n = 1` (`[42√L, 2688√L]`) + `d_n = 2` (`[2688√L, M₀]`) synthesis proving `multiplicity_le_420_sqrt_log` (`N(t) ≤ 420 √(log t)`, `67.6×` sharper than `28,400`).                                                                                                  |
+| `Outer/PrimeAnatomyBounds.lean`                  | Prime Anatomy   | 2278  | Unconditional `Q⁺(t)` bound (`multiplicity_le_of_maxPrimePow`), normal-order `O(√(log log t))`, sub-primorial `ω(t)` / `rad(t)` / rough-tail `o(√(log t))`, and large-`Ω(t)` polynomial power saving (`multiplicity_pow_saving_of_bigOmega_ge`).                           |
+| `Outer/AllPrimesSmoothness.lean`                 | `BS_all`        | 1504  | Universal all-primes Kummer carry-duality (`allPrimes_residue_and_bonus_valuation`), boundary valuation identity, `two_allPrimePows_linear_bound`, `allPrimes_bulk_smoothness_dichotomy`, and `multiplicity_isLittleO_sqrt_log_of_allPrimes_bsa`.                          |
+| `Outer/ShiftedFactorIncidence.lean`              | `V₀ ∩ ker(Eᵀ)`  | 591   | Balanced shifted-factor multiplicative kernel equivalence (`shifted_factor_zpow_eq_one_iff`), `witness_24310_balanced_kernel`, Erdős block smoothness cap (`erdos_smooth_factors_in_block_le`), and universal coprime/adjacent Runge leading-form irreducibility.          |
 
 ### `(4, 5)` Collision Modules (567 Modules under `SingmastersConjecture/FourFive/`)
 
@@ -248,7 +303,7 @@ certifications (all checked at compile time by
 
 *   [SingmastersConjecture.lean](SingmastersConjecture.lean) re-exports all
     baseline, `Outer.*`, and `FourFive.*` modules.
-*   [AxiomAudit.lean](SingmastersConjecture/AxiomAudit.lean) gates **251**
+*   [AxiomAudit.lean](SingmastersConjecture/AxiomAudit.lean) gates **298**
     `keyTheorems` plus a full module-prefix environment sweep via
     `Lean.collectAxioms`, allowing only `{propext, Classical.choice, Quot.sound}`.
 

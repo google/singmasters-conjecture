@@ -3027,4 +3027,530 @@ theorem localPerturb_bounds {L u_star ρ0 : ℝ} {K : ℕ} (hK : 1 ≤ K)
   refine ⟨hΦ1_le.trans (div_le_div_of_nonneg_right (by norm_num) hx_pos.le),
     hΦ2_le.trans (div_le_div_of_nonneg_right (by norm_num) hx_pos.le)⟩
 
+/-! ## Section 11: Sharp Generalized Step C Perturbation Bounds -/
+
+/-- Exact factor-`1/2` second-derivative remainder bound `‖f ζ‖ ≤ (1 / 2) * M * ‖ζ‖ ^ 2` via
+the Fundamental Theorem of Calculus along `t ↦ (t : ℂ) * ζ` on `[0, 1]`. -/
+private lemma norm_sub_zero_le_half_of_deriv2_le {f : ℂ → ℂ} {ρ M : ℝ}
+    (hf0 : f 0 = 0) (hd0 : deriv f 0 = 0)
+    (hf : ∀ w ∈ closedBall (0 : ℂ) ρ, DifferentiableAt ℂ f w)
+    (hd : ∀ w ∈ closedBall (0 : ℂ) ρ, DifferentiableAt ℂ (deriv f) w)
+    (hbd : ∀ w ∈ closedBall (0 : ℂ) ρ, ‖deriv (deriv f) w‖ ≤ M)
+    {ζ : ℂ} (hζ : ζ ∈ closedBall (0 : ℂ) ρ) :
+    ‖f ζ‖ ≤ (1 / 2 : ℝ) * M * ‖ζ‖ ^ 2 := by
+  have hζ_le : ‖ζ‖ ≤ ρ := by simpa [mem_closedBall, dist_eq_norm] using hζ
+  have hmem : ∀ s ∈ Set.Icc (0 : ℝ) 1, (s : ℂ) * ζ ∈ closedBall (0 : ℂ) ρ := by
+    intro s hs
+    rw [mem_closedBall, dist_eq_norm, sub_zero, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_nonneg hs.1]
+    exact (mul_le_of_le_one_left (norm_nonneg ζ) hs.2).trans hζ_le
+  have hd_on : ∀ s ∈ Set.Icc (0 : ℝ) 1, ‖deriv f ((s : ℂ) * ζ)‖ ≤ M * ‖ζ‖ * s := by
+    intro s hs
+    have hconv : Convex ℝ (closedBall (0 : ℂ) (s * ‖ζ‖)) := convex_closedBall 0 (s * ‖ζ‖)
+    have hsub : closedBall (0 : ℂ) (s * ‖ζ‖) ⊆ closedBall (0 : ℂ) ρ :=
+      closedBall_subset_closedBall ((mul_le_of_le_one_left (norm_nonneg ζ) hs.2).trans hζ_le)
+    have h0_mem : (0 : ℂ) ∈ closedBall (0 : ℂ) (s * ‖ζ‖) :=
+      mem_closedBall_self (mul_nonneg hs.1 (norm_nonneg ζ))
+    have hs_mem : (s : ℂ) * ζ ∈ closedBall (0 : ℂ) (s * ‖ζ‖) := by
+      rw [mem_closedBall, dist_eq_norm, sub_zero, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+        abs_of_nonneg hs.1]
+    have h1 := hconv.norm_image_sub_le_of_norm_hasDerivWithin_le
+      (f := deriv f) (f' := deriv (deriv f)) (C := M)
+      (fun x hx => (hd x (hsub hx)).hasDerivAt.hasDerivWithinAt)
+      (fun x hx => hbd x (hsub hx)) h0_mem hs_mem
+    rw [hd0, sub_zero, sub_zero] at h1
+    calc
+      ‖deriv f ((s : ℂ) * ζ)‖ ≤ M * ‖(s : ℂ) * ζ‖ := h1
+      _ = M * (s * ‖ζ‖) := by
+          rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hs.1]
+      _ = M * ‖ζ‖ * s := by ring
+  have hderiv : ∀ s ∈ Set.uIcc (0 : ℝ) 1,
+      HasDerivAt (fun t : ℝ => f ((t : ℂ) * ζ)) (deriv f ((s : ℂ) * ζ) * ζ) s := by
+    intro s hs
+    rw [Set.uIcc_of_le (zero_le_one' ℝ)] at hs
+    have hcomp : HasDerivAt (fun z : ℂ => f (z * ζ)) (deriv f ((s : ℂ) * ζ) * ζ) (s : ℂ) :=
+      (hf ((s : ℂ) * ζ) (hmem s hs)).hasDerivAt.comp (s : ℂ)
+        (((hasDerivAt_id (s : ℂ)).mul_const ζ).congr_deriv (one_mul ζ))
+    exact hcomp.comp_ofReal
+  have hcont_df : ContinuousOn (fun s : ℝ => deriv f ((s : ℂ) * ζ) * ζ) (Set.Icc 0 1) := by
+    have h1 : ContinuousOn (deriv f) (closedBall (0 : ℂ) ρ) :=
+      fun w hw => (hd w hw).continuousAt.continuousWithinAt
+    have h2 : ContinuousOn (fun s : ℝ => (s : ℂ) * ζ) (Set.Icc 0 1) :=
+      (Complex.continuous_ofReal.mul continuous_const).continuousOn
+    exact (h1.comp h2 fun s hs => hmem s hs).mul continuousOn_const
+  have hint_df : IntervalIntegrable (fun s : ℝ => deriv f ((s : ℂ) * ζ) * ζ)
+      MeasureTheory.volume 0 1 :=
+    hcont_df.intervalIntegrable_of_Icc zero_le_one
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint_df
+  simp only [Complex.ofReal_one, one_mul, Complex.ofReal_zero, zero_mul, hf0, sub_zero] at hftc
+  have hcont_norm : ContinuousOn (fun s : ℝ => ‖deriv f ((s : ℂ) * ζ) * ζ‖) (Set.Icc 0 1) :=
+    hcont_df.norm
+  have hcont_rhs : ContinuousOn (fun s : ℝ => M * ‖ζ‖ ^ 2 * s) (Set.Icc 0 1) :=
+    continuous_const.mul continuous_id |>.continuousOn
+  have hid_int : ∫ s in (0 : ℝ)..1, s = 1 / 2 := by
+    have h1 := intervalIntegral.integral_eq_sub_of_hasDerivAt
+      (fun s _ => ((hasDerivAt_pow 2 s).mul_const (1 / 2 : ℝ)).congr_deriv (by simp; ring))
+      (continuousOn_id.intervalIntegrable_of_Icc zero_le_one)
+    simp only [one_pow, one_mul, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+      zero_mul, sub_zero] at h1
+    exact h1
+  calc
+    ‖f ζ‖ = ‖∫ s in (0 : ℝ)..1, deriv f ((s : ℂ) * ζ) * ζ‖ := by rw [hftc]
+    _ ≤ ∫ s in (0 : ℝ)..1, ‖deriv f ((s : ℂ) * ζ) * ζ‖ :=
+        intervalIntegral.norm_integral_le_integral_norm zero_le_one
+    _ ≤ ∫ s in (0 : ℝ)..1, M * ‖ζ‖ ^ 2 * s := by
+        refine intervalIntegral.integral_mono_on zero_le_one
+          (hcont_norm.intervalIntegrable_of_Icc zero_le_one)
+          (hcont_rhs.intervalIntegrable_of_Icc zero_le_one) fun s hs => ?_
+        rw [norm_mul]
+        calc
+          ‖deriv f ((s : ℂ) * ζ)‖ * ‖ζ‖ ≤ (M * ‖ζ‖ * s) * ‖ζ‖ :=
+              mul_le_mul_of_nonneg_right (hd_on s hs) (norm_nonneg ζ)
+          _ = M * ‖ζ‖ ^ 2 * s := by ring
+    _ = (1 / 2 : ℝ) * M * ‖ζ‖ ^ 2 := by
+        rw [intervalIntegral.integral_const_mul, hid_int]
+        ring
+
+/-- Parameterized upper bound for `‖(gComplex L)'' u‖` on `closedBall u_star (η * u_star)`. -/
+lemma norm_deriv2_gComplex_le_gen (L : ℝ) {u_star η s_eta C2 : ℝ}
+    (hu0 : 0 < u_star) (hη0 : 0 ≤ η) (hη1 : η < 1)
+    (hs0 : 0 < s_eta) (hs_sq : s_eta ^ 2 ≤ 1 - η ^ 2)
+    (hC2 : 1 / (2 * (1 - η)) + (1 + 1 / (6 * s_eta ^ 3)) * u_star ≤ C2)
+    {u : ℂ} (hu : u ∈ closedBall (u_star : ℂ) (η * u_star)) :
+    ‖deriv (deriv (gComplex L)) u‖ ≤ C2 * (1 / u_star) := by
+  set x_star : ℝ := 1 / u_star
+  have hx_pos : 0 < x_star := by positivity
+  obtain ⟨hre_lo, hnorm_lo, _, _, _, hsqrt_le⟩ :=
+    disk_inv_bounds hu0 hη0 hη1 hu
+  have hu_re : 0 < u.re := lt_of_lt_of_le (mul_pos (sub_pos.mpr hη1) hu0) hre_lo
+  rw [(hasDerivAt_deriv_gComplex L hu_re).deriv]
+  set z : ℂ := 1 / u
+  have hz_re_pos : 0 < z.re := inv_re_pos_of_re_pos hu_re
+  have hz_norm_le : ‖z‖ ≤ (1 / (1 - η)) * x_star := by
+    simp only [z, x_star, norm_div, norm_one]
+    have h1η : 0 < 1 - η := sub_pos.mpr hη1
+    calc
+      1 / ‖u‖ ≤ 1 / ((1 - η) * u_star) := one_div_le_one_div_of_le (by positivity) hnorm_lo
+      _ = (1 / (1 - η)) * (1 / u_star) := by field_simp [hu0.ne', h1η.ne']
+  have hz1_norm_ge : ‖z‖ ≤ ‖z + 1‖ := by
+    have hsq : Complex.normSq z ≤ Complex.normSq (z + 1) := by
+      simp only [Complex.normSq_apply, Complex.add_re, Complex.one_re, Complex.add_im,
+        Complex.one_im, add_zero]
+      nlinarith
+    simpa only [Complex.norm_def] using Real.sqrt_le_sqrt hsq
+  have hz1_norm_pos : 0 < ‖z + 1‖ :=
+    lt_of_lt_of_le (lt_of_lt_of_le hz_re_pos (Complex.re_le_norm z)) hz1_norm_ge
+  have ht1 : ‖-(z ^ 2 * (z + 2) / (2 * (z + 1) ^ 2))‖ ≤ (1 / (2 * (1 - η))) * x_star + 1 := by
+    rw [norm_neg, norm_div, norm_mul, norm_pow, norm_mul, Complex.norm_ofNat, norm_pow]
+    have hratio : ‖z‖ ^ 2 / ‖z + 1‖ ^ 2 ≤ 1 := by
+      rw [div_le_one (sq_pos_of_pos hz1_norm_pos)]
+      exact pow_le_pow_left₀ (norm_nonneg z) hz1_norm_ge 2
+    have hz2 : ‖z + 2‖ ≤ ‖z‖ + 2 := by
+      calc ‖z + 2‖ ≤ ‖z‖ + ‖(2 : ℂ)‖ := norm_add_le z 2
+        _ = ‖z‖ + 2 := by simp
+    have hz_half : ‖z‖ / 2 ≤ (1 / (2 * (1 - η))) * x_star := by
+      have h1η : 0 < 1 - η := sub_pos.mpr hη1
+      calc
+        ‖z‖ / 2 ≤ ((1 / (1 - η)) * x_star) / 2 :=
+            div_le_div_of_nonneg_right hz_norm_le (by norm_num)
+        _ = (1 / (2 * (1 - η))) * x_star := by field_simp [h1η.ne']
+    calc
+      ‖z‖ ^ 2 * ‖z + 2‖ / (2 * ‖z + 1‖ ^ 2)
+        = (‖z‖ ^ 2 / ‖z + 1‖ ^ 2) * (‖z + 2‖ / 2) := by ring
+      _ ≤ 1 * ((‖z‖ + 2) / 2) := mul_le_mul hratio (by linarith) (by positivity) zero_le_one
+      _ = ‖z‖ / 2 + 1 := by ring
+      _ ≤ (1 / (2 * (1 - η))) * x_star + 1 := by linarith only [hz_half]
+  have ht2 : ‖z ^ 3 * deriv (deriv binetJC) (z + 1)‖ ≤ 1 / (6 * s_eta ^ 3) := by
+    rw [norm_mul, norm_pow]
+    have hJ2 := norm_deriv2_binetJC_le (u := z + 1) (by simp; linarith)
+    have hz1_re_ge : z.re ≤ (z + 1).re := by simp
+    have hJ2' : ‖deriv (deriv binetJC) (z + 1)‖ ≤ 1 / (6 * z.re ^ 3) :=
+      hJ2.trans (one_div_le_one_div_of_le (by positivity) (by gcongr))
+    have hratio_z : ‖z‖ / z.re ≤ 1 / s_eta := by
+      have hsqrt_ge : s_eta ≤ Real.sqrt (1 - η ^ 2) := by
+        rw [Real.le_sqrt hs0.le (by nlinarith)]
+        exact hs_sq
+      have hu_norm_pos : 0 < ‖u‖ := lt_of_lt_of_le hu_re (Complex.re_le_norm u)
+      have hratio_eq : ‖z‖ / z.re = ‖u‖ / u.re := by
+        simp only [z, one_div, norm_inv, Complex.inv_re, Complex.normSq_eq_norm_sq]
+        field_simp [hu_norm_pos.ne', hu_re.ne']
+      rw [hratio_eq, div_le_iff₀ hu_re]
+      have hsr : s_eta * ‖u‖ ≤ u.re := by
+        calc
+          s_eta * ‖u‖ ≤ Real.sqrt (1 - η ^ 2) * ‖u‖ :=
+              mul_le_mul_of_nonneg_right hsqrt_ge hu_norm_pos.le
+          _ ≤ u.re := hsqrt_le
+      calc
+        ‖u‖ = (s_eta * ‖u‖) * (1 / s_eta) := by field_simp [hs0.ne']
+        _ ≤ u.re * (1 / s_eta) := mul_le_mul_of_nonneg_right hsr (by positivity)
+        _ = 1 / s_eta * u.re := by ring
+    calc
+      ‖z‖ ^ 3 * ‖deriv (deriv binetJC) (z + 1)‖
+        ≤ ‖z‖ ^ 3 * (1 / (6 * z.re ^ 3)) := mul_le_mul_of_nonneg_left hJ2' (by positivity)
+      _ = (‖z‖ / z.re) ^ 3 / 6 := by rw [div_pow]; ring
+      _ ≤ (1 / s_eta) ^ 3 / 6 := by gcongr
+      _ = 1 / (6 * s_eta ^ 3) := by ring
+  calc
+    ‖-(z ^ 2 * (z + 2) / (2 * (z + 1) ^ 2)) + z ^ 3 * deriv (deriv binetJC) (z + 1)‖
+      ≤ ‖-(z ^ 2 * (z + 2) / (2 * (z + 1) ^ 2))‖ + ‖z ^ 3 * deriv (deriv binetJC) (z + 1)‖ :=
+        norm_add_le _ _
+    _ ≤ ((1 / (2 * (1 - η))) * x_star + 1) + 1 / (6 * s_eta ^ 3) := add_le_add ht1 ht2
+    _ = (1 / (2 * (1 - η)) + (1 + 1 / (6 * s_eta ^ 3)) * u_star) * x_star := by
+        simp only [x_star]
+        rw [add_mul, mul_assoc, mul_one_div_cancel hu0.ne', mul_one]
+        ring
+    _ ≤ C2 * x_star := mul_le_mul_of_nonneg_right hC2 hx_pos.le
+
+/-- Parameterized sharp Step C holomorphy and uniform perturbation bounds on `closedBall 0 ρ0`.
+Uses the exact `1/2` FTC factor for `Rg` and `‖exp w - 1‖ ≤ ‖w‖ + ‖w‖^2`. -/
+theorem localPerturb_bounds_gen {L u_star ρ0 η s_eta x_min C2 Rg_bd p1_bd p2_bd : ℝ}
+    {K : ℕ} (hK : 1 ≤ K) (hu0 : 0 < u_star)
+    (hx_min : 10 ≤ x_min) (hu_le : u_star ≤ 1 / x_min)
+    (hη0 : 0 ≤ η) (hη1 : η < 1) (hs0 : 0 < s_eta) (hs_sq : s_eta ^ 2 ≤ 1 - η ^ 2)
+    (hC2 : 1 / (2 * (1 - η)) + (1 + 1 / (6 * s_eta ^ 3)) / x_min ≤ C2)
+    (hRg_bd : (1 / 2 : ℝ) * C2 * η ^ 2 ≤ Rg_bd)
+    (hRg_small : Rg_bd ≤ x_min)
+    (hp1_bd : Rg_bd * (1 + Rg_bd / x_min) +
+      (1 + Rg_bd / x_min + (Rg_bd / x_min) ^ 2) / 100 ≤ p1_bd)
+    (hp2_bd : p1_bd * (2 + p1_bd / x_min) ≤ p2_bd)
+    (hL_ratio : 200 ≤ L / (1 / u_star))
+    (hρ0_pos : 0 < ρ0)
+    (hρ0_le : ρ0 ≤ η * u_star * deriv (gReal L) u_star)
+    (hsmall : 16 * max ((1 / (1 - η)) * (1 / u_star)) (2 * (K : ℝ)) *
+      Real.exp (-(1 - η) * (L / (1 / u_star))) ≤ 1 / 100) :
+    DifferentiableOn ℂ (localPerturb1 L K u_star) (closedBall (0 : ℂ) ρ0) ∧
+    DifferentiableOn ℂ (localPerturb2 L K u_star) (closedBall (0 : ℂ) ρ0) ∧
+    DiffContOnCl ℂ (localPerturb1 L K u_star) (ball (0 : ℂ) ρ0) ∧
+    DiffContOnCl ℂ (localPerturb2 L K u_star) (ball (0 : ℂ) ρ0) ∧
+    ∀ ζ ∈ closedBall (0 : ℂ) ρ0,
+      ‖localPerturb1 L K u_star ζ‖ ≤ p1_bd / (1 / u_star) ∧
+      ‖localPerturb2 L K u_star ζ‖ ≤ p2_bd / (1 / u_star) := by
+  set x_star : ℝ := 1 / u_star
+  set lam_star : ℝ := deriv (gReal L) u_star
+  have hx_min_pos : 0 < x_min := by linarith
+  have hx_ge : x_min ≤ x_star := by
+    rw [show x_star = 1 / u_star from rfl, le_div_iff₀ hu0, mul_comm]
+    exact (le_div_iff₀ hx_min_pos).mp hu_le
+  have hx10 : 10 ≤ x_star := hx_min.trans hx_ge
+  have hx_pos : 0 < x_star := by linarith
+  have hu_le1 : u_star ≤ 1 := by
+    calc
+      u_star ≤ 1 / x_min := hu_le
+      _ ≤ 1 := by rw [div_le_one hx_min_pos]; linarith
+  have hC2_u : 1 / (2 * (1 - η)) + (1 + 1 / (6 * s_eta ^ 3)) * u_star ≤ C2 := by
+    have hcoeff_nn : 0 ≤ 1 + 1 / (6 * s_eta ^ 3) := by positivity
+    have hmul := mul_le_mul_of_nonneg_left hu_le hcoeff_nn
+    rw [mul_one_div] at hmul
+    linarith
+  have hC2_nn : 0 ≤ C2 := by
+    have h1η : 0 < 1 - η := sub_pos.mpr hη1
+    have hpos : 0 ≤ 1 / (2 * (1 - η)) + (1 + 1 / (6 * s_eta ^ 3)) / x_min := by positivity
+    exact hpos.trans hC2
+  have hRg_nn : 0 ≤ Rg_bd := by
+    have : 0 ≤ (1 / 2 : ℝ) * C2 * η ^ 2 := by positivity
+    exact this.trans hRg_bd
+  have hL_ge : 200 * x_star ≤ L := by rwa [le_div_iff₀ hx_pos] at hL_ratio
+  have hL_pos : 0 < L := by linarith
+  have hlam_gt : L < lam_star := lt_deriv_gReal L hu0 hu_le1
+  have hlam_pos : 0 < lam_star := lt_trans hL_pos hlam_gt
+  have hU_sub : closedBall (0 : ℂ) ρ0 ⊆
+      {ζ : ℂ | 0 < ((u_star : ℂ) + ζ / (lam_star : ℂ)).re} := by
+    intro ζ hζ
+    rw [mem_closedBall, dist_eq_norm, sub_zero] at hζ
+    have hnorm : ‖ζ / (lam_star : ℂ)‖ ≤ η * u_star := by
+      rw [norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hlam_pos, div_le_iff₀ hlam_pos]
+      exact hζ.trans hρ0_le
+    have hre_diff : |(ζ / (lam_star : ℂ)).re| ≤ η * u_star :=
+      (Complex.abs_re_le_norm _).trans hnorm
+    change 0 < ((u_star : ℂ) + ζ / (lam_star : ℂ)).re
+    simp only [Complex.add_re, Complex.ofReal_re]
+    linarith [(abs_le.mp hre_diff).1, mul_pos (sub_pos.mpr hη1) hu0]
+  have hd1 : DifferentiableOn ℂ (localPerturb1 L K u_star) (closedBall (0 : ℂ) ρ0) :=
+    (differentiableOn_localPerturb1 L K u_star).mono hU_sub
+  have hd2 : DifferentiableOn ℂ (localPerturb2 L K u_star) (closedBall (0 : ℂ) ρ0) :=
+    (differentiableOn_localPerturb2 L K u_star).mono hU_sub
+  have hdc1 : DiffContOnCl ℂ (localPerturb1 L K u_star) (ball (0 : ℂ) ρ0) :=
+    ⟨hd1.mono ball_subset_closedBall, by rw [closure_ball _ hρ0_pos.ne']; exact hd1.continuousOn⟩
+  have hdc2 : DiffContOnCl ℂ (localPerturb2 L K u_star) (ball (0 : ℂ) ρ0) :=
+    ⟨hd2.mono ball_subset_closedBall, by rw [closure_ball _ hρ0_pos.ne']; exact hd2.continuousOn⟩
+  refine ⟨hd1, hd2, hdc1, hdc2, ?_⟩
+  let Rg : ℂ → ℂ := fun ζ =>
+    gComplex L ((u_star : ℂ) + ζ / (lam_star : ℂ)) - gComplex L (u_star : ℂ) - ζ
+  have hRg_deriv : ∀ ζ ∈ closedBall (0 : ℂ) ρ0,
+      HasDerivAt Rg (deriv (gComplex L) ((u_star : ℂ) + ζ / (lam_star : ℂ)) / (lam_star : ℂ) - 1)
+        ζ := by
+    intro ζ hζ
+    have hu_re : 0 < ((u_star : ℂ) + ζ / (lam_star : ℂ)).re := hU_sub hζ
+    have haff : HasDerivAt (fun w : ℂ => (u_star : ℂ) + w / (lam_star : ℂ))
+        (1 / (lam_star : ℂ)) ζ := by
+      have h := ((hasDerivAt_id ζ).div_const (lam_star : ℂ)).const_add (u_star : ℂ)
+      exact h.congr_deriv (by ring)
+    have hg : HasDerivAt (gComplex L) (deriv (gComplex L) ((u_star : ℂ) + ζ / (lam_star : ℂ)))
+        ((u_star : ℂ) + ζ / (lam_star : ℂ)) := by
+      have h := hasDerivAt_gComplex L hu_re
+      rwa [← h.deriv] at h
+    have hcomp := (hg.comp ζ haff).congr_of_eventuallyEq (Eventually.of_forall fun _ => rfl)
+    refine ((hcomp.sub_const _).sub (hasDerivAt_id ζ)).congr_deriv ?_
+    ring
+  have hRg_deriv2 : ∀ ζ ∈ closedBall (0 : ℂ) ρ0,
+      HasDerivAt (deriv Rg)
+        (deriv (deriv (gComplex L)) ((u_star : ℂ) + ζ / (lam_star : ℂ)) /
+          (lam_star : ℂ) ^ 2) ζ := by
+    intro ζ hζ
+    have hopen : IsOpen {w : ℂ | 0 < ((u_star : ℂ) + w / (lam_star : ℂ)).re} :=
+      isOpen_lt continuous_const (Complex.continuous_re.comp
+        (continuous_const.add (continuous_id.div_const _)))
+    have hu_re : 0 < ((u_star : ℂ) + ζ / (lam_star : ℂ)).re := hU_sub hζ
+    have haff : HasDerivAt (fun w : ℂ => (u_star : ℂ) + w / (lam_star : ℂ))
+        (1 / (lam_star : ℂ)) ζ := by
+      have h := ((hasDerivAt_id ζ).div_const (lam_star : ℂ)).const_add (u_star : ℂ)
+      exact h.congr_deriv (by ring)
+    have hg2 : HasDerivAt (deriv (gComplex L))
+        (deriv (deriv (gComplex L)) ((u_star : ℂ) + ζ / (lam_star : ℂ)))
+        ((u_star : ℂ) + ζ / (lam_star : ℂ)) := by
+      have h := hasDerivAt_deriv_gComplex L hu_re
+      rwa [← h.deriv] at h
+    have hcomp := ((hg2.comp ζ haff).congr_of_eventuallyEq
+      (Eventually.of_forall fun _ => rfl)).div_const (lam_star : ℂ)
+    have hd : HasDerivAt
+        (fun w : ℂ => deriv (gComplex L) ((u_star : ℂ) + w / (lam_star : ℂ)) / (lam_star : ℂ) - 1)
+        (deriv (deriv (gComplex L)) ((u_star : ℂ) + ζ / (lam_star : ℂ)) /
+          (lam_star : ℂ) ^ 2) ζ := by
+      refine (hcomp.sub_const (1 : ℂ)).congr_deriv ?_
+      field_simp [Complex.ofReal_ne_zero.mpr hlam_pos.ne']
+    refine hd.congr_of_eventuallyEq ?_
+    filter_upwards [hopen.mem_nhds hu_re] with w hw
+    have haff_w : HasDerivAt (fun z : ℂ => (u_star : ℂ) + z / (lam_star : ℂ))
+        (1 / (lam_star : ℂ)) w := by
+      have h := ((hasDerivAt_id w).div_const (lam_star : ℂ)).const_add (u_star : ℂ)
+      exact h.congr_deriv (by ring)
+    have hg_w : HasDerivAt (gComplex L) (deriv (gComplex L) ((u_star : ℂ) + w / (lam_star : ℂ)))
+        ((u_star : ℂ) + w / (lam_star : ℂ)) := by
+      have h := hasDerivAt_gComplex L hw
+      rwa [← h.deriv] at h
+    have hcw := ((hg_w.comp w haff_w).congr_of_eventuallyEq (Eventually.of_forall fun _ => rfl))
+    have hdw := ((hcw.sub_const (gComplex L (u_star : ℂ))).sub (hasDerivAt_id w)).congr_deriv
+      (by ring : deriv (gComplex L) ((u_star : ℂ) + w / (lam_star : ℂ)) * (1 / (lam_star : ℂ)) - 1 =
+        deriv (gComplex L) ((u_star : ℂ) + w / (lam_star : ℂ)) / (lam_star : ℂ) - 1)
+    exact hdw.deriv
+  have hRg0 : Rg 0 = 0 := by simp [Rg]
+  have hdRg0 : deriv Rg 0 = 0 := by
+    rw [(hRg_deriv 0 (mem_closedBall_self hρ0_pos.le)).deriv]
+    simp only [zero_div, add_zero, deriv_gComplex_ofReal L hu0]
+    rw [div_self (Complex.ofReal_ne_zero.mpr hlam_pos.ne'), sub_self]
+  intro ζ hζ
+  have hRg_bd_ζ : ‖Rg ζ‖ ≤ Rg_bd / x_star := by
+    have h2bd : ∀ w ∈ closedBall (0 : ℂ) ρ0,
+        ‖deriv (deriv Rg) w‖ ≤ C2 * x_star / lam_star ^ 2 := by
+      intro w hw
+      rw [(hRg_deriv2 w hw).deriv, norm_div, norm_pow, Complex.norm_real, Real.norm_eq_abs,
+        abs_of_pos hlam_pos]
+      have hu_mem : (u_star : ℂ) + w / (lam_star : ℂ) ∈
+          closedBall (u_star : ℂ) (η * u_star) := by
+        rw [mem_closedBall, dist_eq_norm] at hw ⊢
+        simp only [sub_zero, add_sub_cancel_left] at hw ⊢
+        rw [norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hlam_pos,
+          div_le_iff₀ hlam_pos]
+        exact hw.trans hρ0_le
+      exact div_le_div_of_nonneg_right
+        (norm_deriv2_gComplex_le_gen L hu0 hη0 hη1 hs0 hs_sq hC2_u hu_mem) (sq_nonneg lam_star)
+    have hnorm := norm_sub_zero_le_half_of_deriv2_le hRg0 hdRg0
+      (fun w hw => (hRg_deriv w hw).differentiableAt)
+      (fun w hw => (hRg_deriv2 w hw).differentiableAt) h2bd hζ
+    have hζ_le : ‖ζ‖ ≤ η * u_star * lam_star := by
+      have : ‖ζ‖ ≤ ρ0 := by simpa [mem_closedBall, dist_eq_norm] using hζ
+      exact this.trans hρ0_le
+    calc
+      ‖Rg ζ‖ ≤ (1 / 2 : ℝ) * (C2 * x_star / lam_star ^ 2) * ‖ζ‖ ^ 2 := hnorm
+      _ ≤ (1 / 2 : ℝ) * (C2 * x_star / lam_star ^ 2) * (η * u_star * lam_star) ^ 2 := by
+          gcongr
+      _ = ((1 / 2 : ℝ) * C2 * η ^ 2) / x_star := by
+          simp only [x_star]
+          field_simp [hu0.ne', hlam_pos.ne']
+      _ ≤ Rg_bd / x_star := div_le_div_of_nonneg_right hRg_bd hx_pos.le
+  set u : ℂ := (u_star : ℂ) + ζ / (lam_star : ℂ)
+  have hu_mem : u ∈ closedBall (u_star : ℂ) (η * u_star) := by
+    rw [mem_closedBall, dist_eq_norm] at hζ ⊢
+    simp only [u, sub_zero, add_sub_cancel_left] at hζ ⊢
+    rw [norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hlam_pos, div_le_iff₀ hlam_pos]
+    exact hζ.trans hρ0_le
+  have hu_re : 0 < u.re := hU_sub hζ
+  have hu_ne : u ≠ 0 := ne_zero_of_re_pos hu_re
+  set z : ℂ := 1 / u
+  have hx_cond : 1 < (1 / u_star) / (1 + η) := by
+    rw [lt_div_iff₀ (by linarith only [hη0]), one_mul]
+    change 1 + η < x_star
+    linarith only [hη1, hx10]
+  obtain ⟨_, hz_norm_le, _, hy0_le⟩ :=
+    norm_F0C_y0C_inv_disk_bounds hL_pos.le hu0 hη0 hη1 hx_cond hu_mem
+  have hmax_le : max ‖z‖ (2 * (K : ℝ)) ≤ max ((1 / (1 - η)) * x_star) (2 * (K : ℝ)) := by
+    refine max_le (le_trans ?_ (le_max_left _ _)) (le_max_right _ _)
+    have h1η : 0 < 1 - η := sub_pos.mpr hη1
+    calc
+      ‖z‖ ≤ (1 / u_star) / (1 - η) := hz_norm_le
+      _ = (1 / (1 - η)) * x_star := by simp only [x_star]; ring
+  have hy0_scaled : ‖y0C L z‖ ≤ (42 / x_star) *
+      Real.exp (-(1 - η) * (L / x_star)) := by
+    have heq_exp : L * u_star = L / x_star := by simp only [x_star]; field_simp [hu0.ne']
+    have hcoeff : 21 * (1 + η) * u_star ≤ 42 / x_star := by
+      have hx_inv : 42 / x_star = 42 * u_star := by
+        dsimp only [x_star]; rw [one_div, div_inv_eq_mul]
+      nlinarith
+    rw [heq_exp] at hy0_le
+    exact hy0_le.trans (mul_le_mul_of_nonneg_right hcoeff (Real.exp_pos _).le)
+  have hsmall_z : 16 * max ‖z‖ (2 * (K : ℝ)) * ‖y0C L z‖ ≤ 1 / 4 := by
+    have h1 : max ‖z‖ (2 * (K : ℝ)) * ‖y0C L z‖ ≤
+        (42 / x_star) * (max ((1 / (1 - η)) * x_star) (2 * (K : ℝ)) *
+          Real.exp (-(1 - η) * (L / x_star))) := by
+      calc
+        max ‖z‖ (2 * (K : ℝ)) * ‖y0C L z‖
+          ≤ max ((1 / (1 - η)) * x_star) (2 * (K : ℝ)) *
+              ((42 / x_star) * Real.exp (-(1 - η) * (L / x_star))) :=
+            mul_le_mul hmax_le hy0_scaled (norm_nonneg _)
+              (le_trans (by positivity) (le_max_right _ _))
+        _ = (42 / x_star) * (max ((1 / (1 - η)) * x_star) (2 * (K : ℝ)) *
+              Real.exp (-(1 - η) * (L / x_star))) := by ring
+    have h2 : 16 * (max ‖z‖ (2 * (K : ℝ)) * ‖y0C L z‖) ≤ (42 / x_star) * (1 / 100) := by
+      calc
+        16 * (max ‖z‖ (2 * (K : ℝ)) * ‖y0C L z‖)
+          ≤ (42 / x_star) * (16 * max ((1 / (1 - η)) * x_star) (2 * (K : ℝ)) *
+              Real.exp (-(1 - η) * (L / x_star))) := by linarith
+        _ ≤ (42 / x_star) * (1 / 100) := mul_le_mul_of_nonneg_left hsmall (by positivity)
+    have h3 : 42 / x_star ≤ 5 := by rw [div_le_iff₀ hx_pos]; linarith
+    linarith
+  set E : ℂ := y0C L z * (nKC L K z - F0C L z - (z - 1) / 2)
+  have hE_bd : ‖E‖ ≤ (1 / 100 : ℝ) / x_star := by
+    have hrem := norm_nKC_sub_F0C_le L K hK hsmall_z
+    have hprod_le : max ‖z‖ (2 * (K : ℝ)) * ‖y0C L z‖ ≤ 1 / (38 * x_star) := by
+      have h1 : max ‖z‖ (2 * (K : ℝ)) * ‖y0C L z‖ ≤
+          (42 / x_star) * (max ((1 / (1 - η)) * x_star) (2 * (K : ℝ)) *
+            Real.exp (-(1 - η) * (L / x_star))) := by
+        calc
+          max ‖z‖ (2 * (K : ℝ)) * ‖y0C L z‖
+            ≤ max ((1 / (1 - η)) * x_star) (2 * (K : ℝ)) *
+                ((42 / x_star) * Real.exp (-(1 - η) * (L / x_star))) :=
+              mul_le_mul hmax_le hy0_scaled (norm_nonneg _)
+                (le_trans (by positivity) (le_max_right _ _))
+          _ = (42 / x_star) * (max ((1 / (1 - η)) * x_star) (2 * (K : ℝ)) *
+                Real.exp (-(1 - η) * (L / x_star))) := by ring
+      have h2 : max ((1 / (1 - η)) * x_star) (2 * (K : ℝ)) *
+          Real.exp (-(1 - η) * (L / x_star)) ≤ 1 / 1600 := by linarith
+      calc
+        max ‖z‖ (2 * (K : ℝ)) * ‖y0C L z‖
+          ≤ (42 / x_star) * (1 / 1600) := h1.trans (mul_le_mul_of_nonneg_left h2 (by positivity))
+        _ ≤ 1 / (38 * x_star) := by
+            rw [div_mul_div_comm, div_le_div_iff₀ (by positivity) (by positivity)]
+            linarith
+    rw [show ‖E‖ = ‖y0C L z‖ * ‖nKC L K z - F0C L z - (z - 1) / 2‖ from norm_mul _ _]
+    calc
+      ‖y0C L z‖ * ‖nKC L K z - F0C L z - (z - 1) / 2‖
+        ≤ ‖y0C L z‖ * (80 * (max ‖z‖ (2 * (K : ℝ))) ^ 2 * ‖y0C L z‖) :=
+          mul_le_mul_of_nonneg_left hrem (norm_nonneg _)
+      _ = 80 * (max ‖z‖ (2 * (K : ℝ)) * ‖y0C L z‖) ^ 2 := by ring
+      _ ≤ 80 * (1 / (38 * x_star)) ^ 2 := by gcongr
+      _ ≤ (1 / 100 : ℝ) / x_star := by
+          have h100 : (80 : ℝ) / (1444 * x_star) ≤ 1 / 100 := by
+            rw [div_le_iff₀ (by positivity)]
+            linarith only [hx10]
+          calc
+            80 * (1 / (38 * x_star)) ^ 2 = (80 / (1444 * x_star)) / x_star := by ring
+            _ ≤ (1 / 100 : ℝ) / x_star := div_le_div_of_nonneg_right h100 hx_pos.le
+  have hGhat_eq : GhatC L K u_star ζ * Complex.exp (-ζ) = Complex.exp (Rg ζ) * (1 + E) := by
+    have hGt_eq : GtildeC L K u = u * F0C L z * (1 + E) := by
+      unfold GtildeC
+      have hF0_ne : F0C L z ≠ 0 := F0C_ne_zero L z
+      have h1E : F0C L z * (1 + E) = nKC L K z - (z - 1) / 2 := by
+        simp only [E, y0C, mul_add, mul_one, ← mul_assoc, mul_inv_cancel₀ hF0_ne, one_mul]
+        ring
+      have huz : u * ((z - 1) / 2) = (1 - u) / 2 := by
+        simp only [z]; field_simp [hu_ne]
+      calc
+        u * nKC L K z - (1 - u) / 2
+          = u * (nKC L K z - (z - 1) / 2) := by rw [mul_sub, huz]
+        _ = u * (F0C L z * (1 + E)) := by rw [h1E]
+        _ = u * F0C L z * (1 + E) := by ring
+    have huF0 : u * F0C L z = Complex.exp (gComplex L u) := (exp_gComplex_eq L hu_re).symm
+    have hustarF0 : (u_star : ℂ) * F0C L ((1 / u_star : ℝ) : ℂ) =
+        Complex.exp (gComplex L (u_star : ℂ)) := by
+      have h1 : (1 / (u_star : ℂ)) = ((1 / u_star : ℝ) : ℂ) := by push_cast; rfl
+      rw [← h1]
+      exact (exp_gComplex_eq L (by simpa using hu0)).symm
+    have hRg_exp : Complex.exp (Rg ζ) =
+        Complex.exp (gComplex L u) / Complex.exp (gComplex L (u_star : ℂ)) * Complex.exp (-ζ) := by
+      simp only [Rg, u, Complex.exp_sub, Complex.exp_neg]
+      ring
+    unfold GhatC
+    change GtildeC L K u / ((u_star : ℂ) * F0C L ((1 / u_star : ℝ) : ℂ)) * Complex.exp (-ζ) = _
+    rw [hGt_eq, huF0, hustarF0, hRg_exp]
+    ring
+  have hRg_ratio : Rg_bd / x_star ≤ Rg_bd / x_min :=
+    div_le_div_of_nonneg_left hRg_nn hx_min_pos hx_ge
+  have hRg_le1 : ‖Rg ζ‖ ≤ 1 := by
+    have : Rg_bd / x_min ≤ 1 := (div_le_one hx_min_pos).mpr hRg_small
+    exact hRg_bd_ζ.trans (hRg_ratio.trans this)
+  have hexp_sub : ‖Complex.exp (Rg ζ) - 1‖ ≤ (Rg_bd * (1 + Rg_bd / x_min)) / x_star := by
+    have h1 := Complex.norm_exp_sub_one_sub_id_le hRg_le1
+    have htri : ‖Complex.exp (Rg ζ) - 1‖ ≤ ‖Complex.exp (Rg ζ) - 1 - Rg ζ‖ + ‖Rg ζ‖ := by
+      have h := norm_add_le (Complex.exp (Rg ζ) - 1 - Rg ζ) (Rg ζ)
+      simpa [sub_add_cancel] using h
+    have h1p : 1 + ‖Rg ζ‖ ≤ 1 + Rg_bd / x_min := by linarith only [hRg_bd_ζ, hRg_ratio]
+    calc
+      ‖Complex.exp (Rg ζ) - 1‖ ≤ ‖Rg ζ‖ ^ 2 + ‖Rg ζ‖ := by linarith only [h1, htri]
+      _ = ‖Rg ζ‖ * (1 + ‖Rg ζ‖) := by ring
+      _ ≤ (Rg_bd / x_star) * (1 + Rg_bd / x_min) :=
+          mul_le_mul hRg_bd_ζ h1p (by positivity) (by positivity)
+      _ = (Rg_bd * (1 + Rg_bd / x_min)) / x_star := by ring
+  have hexp_le : ‖Complex.exp (Rg ζ)‖ ≤ 1 + Rg_bd / x_min + (Rg_bd / x_min) ^ 2 := by
+    have htri : ‖Complex.exp (Rg ζ)‖ ≤ 1 + ‖Complex.exp (Rg ζ) - 1‖ := by
+      have h := norm_add_le (1 : ℂ) (Complex.exp (Rg ζ) - 1)
+      simpa using h
+    have hx_sub_min : (Rg_bd * (1 + Rg_bd / x_min)) / x_star ≤
+        (Rg_bd * (1 + Rg_bd / x_min)) / x_min :=
+      div_le_div_of_nonneg_left (by positivity) hx_min_pos hx_ge
+    calc
+      ‖Complex.exp (Rg ζ)‖ ≤ 1 + ‖Complex.exp (Rg ζ) - 1‖ := htri
+      _ ≤ 1 + (Rg_bd * (1 + Rg_bd / x_min)) / x_star := add_le_add le_rfl hexp_sub
+      _ ≤ 1 + (Rg_bd * (1 + Rg_bd / x_min)) / x_min := add_le_add le_rfl hx_sub_min
+      _ = 1 + Rg_bd / x_min + (Rg_bd / x_min) ^ 2 := by ring
+  have hΦ1_le : ‖localPerturb1 L K u_star ζ‖ ≤ p1_bd / x_star := by
+    unfold localPerturb1
+    rw [hGhat_eq, show Complex.exp (Rg ζ) * (1 + E) - 1 =
+      (Complex.exp (Rg ζ) - 1) + Complex.exp (Rg ζ) * E by ring]
+    calc
+      ‖(Complex.exp (Rg ζ) - 1) + Complex.exp (Rg ζ) * E‖
+        ≤ ‖Complex.exp (Rg ζ) - 1‖ + ‖Complex.exp (Rg ζ)‖ * ‖E‖ := by
+          simpa [norm_mul] using norm_add_le (Complex.exp (Rg ζ) - 1) (Complex.exp (Rg ζ) * E)
+      _ ≤ (Rg_bd * (1 + Rg_bd / x_min)) / x_star +
+          (1 + Rg_bd / x_min + (Rg_bd / x_min) ^ 2) * ((1 / 100 : ℝ) / x_star) :=
+          add_le_add hexp_sub (mul_le_mul hexp_le hE_bd (norm_nonneg _) (by positivity))
+      _ = (Rg_bd * (1 + Rg_bd / x_min) +
+          (1 + Rg_bd / x_min + (Rg_bd / x_min) ^ 2) / 100) / x_star := by ring
+      _ ≤ p1_bd / x_star := div_le_div_of_nonneg_right hp1_bd hx_pos.le
+  have hΦ2_eq : localPerturb2 L K u_star ζ =
+      localPerturb1 L K u_star ζ * (2 + localPerturb1 L K u_star ζ) := by
+    unfold localPerturb2 localPerturb1
+    have hexp2 : Complex.exp (-2 * ζ) = (Complex.exp (-ζ)) ^ 2 := by
+      rw [sq, ← Complex.exp_add]
+      congr 1; ring
+    rw [hexp2]
+    ring
+  have hΦ2_le : ‖localPerturb2 L K u_star ζ‖ ≤ p2_bd / x_star := by
+    rw [hΦ2_eq, norm_mul]
+    have hp1_nn : 0 ≤ p1_bd := le_trans (by positivity) hp1_bd
+    have h2 : ‖(2 : ℂ) + localPerturb1 L K u_star ζ‖ ≤ 2 + p1_bd / x_min := by
+      calc
+        ‖(2 : ℂ) + localPerturb1 L K u_star ζ‖
+          ≤ ‖(2 : ℂ)‖ + ‖localPerturb1 L K u_star ζ‖ := norm_add_le _ _
+        _ = 2 + ‖localPerturb1 L K u_star ζ‖ := by simp
+        _ ≤ 2 + p1_bd / x_star := by linarith
+        _ ≤ 2 + p1_bd / x_min := by
+            gcongr
+    have hmul_le := mul_le_mul hΦ1_le h2 (norm_nonneg _) (by positivity)
+    calc
+      ‖localPerturb1 L K u_star ζ‖ * ‖(2 : ℂ) + localPerturb1 L K u_star ζ‖
+        ≤ (p1_bd / x_star) * (2 + p1_bd / x_min) := hmul_le
+      _ = (p1_bd * (2 + p1_bd / x_min)) / x_star := by ring
+      _ ≤ p2_bd / x_star := div_le_div_of_nonneg_right hp2_bd hx_pos.le
+  exact ⟨hΦ1_le, hΦ2_le⟩
+
 end SingmastersConjecture.Outer.SqrtLogBound

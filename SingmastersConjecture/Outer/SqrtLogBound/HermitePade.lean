@@ -5289,4 +5289,1440 @@ theorem wronskian_stability_dn2 {m0 m1 m2 : ℕ} (hm2 : 1 ≤ m2) (hm21 : m2 ≤
     (fun z hz => hΦ1_bd z (sphere_subset_closedBall hz))
     (fun z hz => hΦ2_bd z (sphere_subset_closedBall hz))
 
+/-! ## Section 7: Parameterized General-Radius Wronskian Stability -/
+
+private lemma hermiteM_diag_mul_mahlerN_exterior_lower_gen {d : ℕ} (m : Fin (d + 1) → ℕ)
+    (hm : ∀ c, 1 ≤ m c) (j : Fin (d + 1)) {r1 : ℝ} (hr1 : 2 < r1) {w : ℂ}
+    (hw : r1 * ((∑ c, m c : ℕ) : ℝ) ≤ ‖w‖) :
+    (1 - (3 / 8 : ℝ) / (r1 * (r1 - 2))) * ‖w‖ ^ (∑ c, m c) ≤
+      ‖(hermiteM m j j).eval w * (mahlerN m j j).eval w‖ := by
+  have hb := hermiteM_diag_mul_mahlerN_div_sub_one_norm_le m hm j hr1 hw
+  have h1 : 1 - (3 / 8 : ℝ) / (r1 * (r1 - 2)) ≤
+      ‖(hermiteM m j j).eval w * (mahlerN m j j).eval w / w ^ (∑ c, m c)‖ := by
+    have htri : (1 : ℝ) ≤ ‖(hermiteM m j j).eval w * (mahlerN m j j).eval w / w ^ (∑ c, m c)‖ +
+        ‖(hermiteM m j j).eval w * (mahlerN m j j).eval w / w ^ (∑ c, m c) - 1‖ := by
+      have hsub := norm_sub_le
+        ((hermiteM m j j).eval w * (mahlerN m j j).eval w / w ^ (∑ c, m c))
+        ((hermiteM m j j).eval w * (mahlerN m j j).eval w / w ^ (∑ c, m c) - 1)
+      simpa using hsub
+    linarith
+  rw [norm_div, norm_pow] at h1
+  have hMtot : 1 ≤ ∑ c, m c :=
+    (hm j).trans (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ j))
+  have hr1p : 0 < r1 := by linarith
+  have hw_pos : 0 < ‖w‖ := by
+    have : (0 : ℝ) < r1 * ((∑ c, m c : ℕ) : ℝ) := by positivity
+    exact this.trans_le hw
+  have hpow_pos : 0 < ‖w‖ ^ (∑ c, m c) := pow_pos hw_pos _
+  exact (le_div_iff₀ hpow_pos).mp h1
+
+private lemma hermiteM_diag_ne_zero_exterior_gen {d : ℕ} (m : Fin (d + 1) → ℕ)
+    (hm : ∀ c, 1 ≤ m c) (j : Fin (d + 1)) {r1 : ℝ} (hr1 : 2 < r1)
+    (hr1_lb : (3 / 8 : ℝ) < r1 * (r1 - 2)) {w : ℂ}
+    (hw : r1 * ((∑ c, m c : ℕ) : ℝ) ≤ ‖w‖) :
+    (hermiteM m j j).eval w ≠ 0 := by
+  have hlow := hermiteM_diag_mul_mahlerN_exterior_lower_gen m hm j hr1 hw
+  have hMtot : 1 ≤ ∑ c, m c :=
+    (hm j).trans (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ j))
+  have hr1p : 0 < r1 := by linarith
+  have hw_pos : 0 < ‖w‖ := by
+    have : (0 : ℝ) < r1 * ((∑ c, m c : ℕ) : ℝ) := by positivity
+    exact this.trans_le hw
+  have hnum_pos : 0 < 1 - (3 / 8 : ℝ) / (r1 * (r1 - 2)) := by
+    have hprod_pos : 0 < r1 * (r1 - 2) := by nlinarith
+    rw [sub_pos, div_lt_one hprod_pos]
+    exact hr1_lb
+  have hpos : (0 : ℝ) < ‖(hermiteM m j j).eval w * (mahlerN m j j).eval w‖ :=
+    lt_of_lt_of_le (by positivity) hlow
+  exact (mul_ne_zero_iff.mp (norm_pos_iff.mp hpos)).1
+
+private lemma mahlerN_diag_ne_zero_exterior_gen {d : ℕ} (m : Fin (d + 1) → ℕ)
+    (hm : ∀ c, 1 ≤ m c) (j : Fin (d + 1)) {r1 : ℝ} (hr1 : 2 < r1)
+    (hr1_lb : (3 / 8 : ℝ) < r1 * (r1 - 2)) {w : ℂ}
+    (hw : r1 * ((∑ c, m c : ℕ) : ℝ) ≤ ‖w‖) :
+    (mahlerN m j j).eval w ≠ 0 := by
+  have hlow := hermiteM_diag_mul_mahlerN_exterior_lower_gen m hm j hr1 hw
+  have hMtot : 1 ≤ ∑ c, m c :=
+    (hm j).trans (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ j))
+  have hr1p : 0 < r1 := by linarith
+  have hw_pos : 0 < ‖w‖ := by
+    have : (0 : ℝ) < r1 * ((∑ c, m c : ℕ) : ℝ) := by positivity
+    exact this.trans_le hw
+  have hnum_pos : 0 < 1 - (3 / 8 : ℝ) / (r1 * (r1 - 2)) := by
+    have hprod_pos : 0 < r1 * (r1 - 2) := by nlinarith
+    rw [sub_pos, div_lt_one hprod_pos]
+    exact hr1_lb
+  have hpos : (0 : ℝ) < ‖(hermiteM m j j).eval w * (mahlerN m j j).eval w‖ :=
+    lt_of_lt_of_le (by positivity) hlow
+  exact (mul_ne_zero_iff.mp (norm_pos_iff.mp hpos)).2
+
+private lemma hermiteM_diag_mul_mahlerN_circle_upper_gen {d : ℕ} (m : Fin (d + 1) → ℕ)
+    (hm : ∀ c, 1 ≤ m c) (j : Fin (d + 1)) {r0 : ℝ} (hr0 : 2 < r0) {z : ℂ}
+    (hz : ‖z‖ = r0 * ((∑ c, m c : ℕ) : ℝ)) :
+    ‖(hermiteM m j j).eval z * (mahlerN m j j).eval z / z ^ (∑ c, m c)‖ ≤
+      1 + (3 / 8 : ℝ) / (r0 * (r0 - 2)) := by
+  have hb := hermiteM_diag_mul_mahlerN_div_sub_one_norm_le m hm j hr0 hz.ge
+  have htri : ‖(hermiteM m j j).eval z * (mahlerN m j j).eval z / z ^ (∑ c, m c)‖ ≤
+      ‖(hermiteM m j j).eval z * (mahlerN m j j).eval z / z ^ (∑ c, m c) - 1‖ +
+        ‖(1 : ℂ)‖ :=
+    norm_le_norm_sub_add _ _
+  rw [norm_one] at htri
+  linarith
+
+private lemma hermiteM_offdiag_mul_mahlerN_circle_upper_gen {d : ℕ} (m : Fin (d + 1) → ℕ)
+    (hm : ∀ c, 1 ≤ m c) {j a : Fin (d + 1)} (hja : j ≠ a) {r0 : ℝ} (hr0 : 2 < r0) {z : ℂ}
+    (hz : ‖z‖ = r0 * ((∑ c, m c : ℕ) : ℝ)) :
+    ‖(hermiteM m j j).eval z * (mahlerN m j a).eval z / z ^ (∑ c, m c)‖ ≤
+      (1 / (r0 - 2)) * ((m a : ℝ) / (|(j : ℝ) - (a : ℝ)| * ((∑ c, m c : ℕ) : ℝ))) := by
+  set Mtot : ℕ := ∑ c, m c
+  have hMtot : 1 ≤ Mtot :=
+    (hm j).trans (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ j))
+  have hdeg : (hermiteM m j j * mahlerN m j a).natDegree ≤ Mtot - 1 := by
+    have hd := natDegree_hermiteM_mul_mahlerN_le m hm j j a
+    simpa [Mtot, if_neg hja] using hd
+  have hC : 0 ≤ (m a : ℝ) / |(j : ℝ) - (a : ℝ)| := by positivity
+  have hb := poly_div_pow_norm_le_of_coeff_bound hMtot hdeg hC hr0
+    (fun k hk1 hkM => hermiteM_offdiag_mul_mahlerN_coeff_norm_le m hm hja hk1 hkM) hz.ge
+  rw [Polynomial.eval_mul] at hb
+  refine hb.trans_eq ?_
+  rw [div_div]
+
+private lemma hermiteM_ratio_circle_upper_gen {d : ℕ} (m : Fin (d + 1) → ℕ)
+    (hm : ∀ c, 1 ≤ m c) {a l : Fin (d + 1)} (hal : a ≠ l)
+    {r1 : ℝ} (hr1 : 2 < r1) (hr1_lb : (3 / 8 : ℝ) < r1 * (r1 - 2)) {w : ℂ}
+    (hw : ‖w‖ = r1 * ((∑ c, m c : ℕ) : ℝ)) :
+    ‖(hermiteM m a l).eval w / (hermiteM m l l).eval w‖ ≤
+      ((1 / (r1 - 2)) / (1 - (3 / 8 : ℝ) / (r1 * (r1 - 2)))) *
+        ((m l : ℝ) / (|(l : ℝ) - (a : ℝ)| * ((∑ c, m c : ℕ) : ℝ))) := by
+  set Mtot : ℕ := ∑ c, m c
+  have hMtot : 1 ≤ Mtot :=
+    (hm l).trans (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ l))
+  have hdeg : (hermiteM m a l * mahlerN m l l).natDegree ≤ Mtot - 1 := by
+    have hd := natDegree_hermiteM_mul_mahlerN_le m hm a l l
+    simpa [Mtot, if_neg hal.symm] using hd
+  have hC : 0 ≤ (m l : ℝ) / |(l : ℝ) - (a : ℝ)| := by positivity
+  have hnum := poly_div_pow_norm_le_of_coeff_bound hMtot hdeg hC hr1
+    (fun k hk1 hkM => hermiteM_ratio_mul_mahlerN_coeff_norm_le m hm hal hk1 hkM) hw.ge
+  rw [Polynomial.eval_mul] at hnum
+  have hN0 : (mahlerN m l l).eval w ≠ 0 :=
+    mahlerN_diag_ne_zero_exterior_gen m hm l hr1 hr1_lb hw.ge
+  have hQ0 : (hermiteM m l l).eval w ≠ 0 :=
+    hermiteM_diag_ne_zero_exterior_gen m hm l hr1 hr1_lb hw.ge
+  have hr1p : 0 < r1 := by linarith
+  have hw0 : w ≠ 0 := by
+    have hpos : (0 : ℝ) < r1 * (Mtot : ℝ) := by positivity
+    exact norm_pos_iff.mp (hw ▸ hpos)
+  have heq : (hermiteM m a l).eval w / (hermiteM m l l).eval w =
+      ((hermiteM m a l).eval w * (mahlerN m l l).eval w / w ^ Mtot) /
+        ((hermiteM m l l).eval w * (mahlerN m l l).eval w / w ^ Mtot) := by
+    field_simp [hQ0, hN0, pow_ne_zero Mtot hw0]
+  rw [heq, norm_div]
+  have hden_pos : 0 < 1 - (3 / 8 : ℝ) / (r1 * (r1 - 2)) := by
+    have hprod_pos : 0 < r1 * (r1 - 2) := by nlinarith
+    rw [sub_pos, div_lt_one hprod_pos]
+    exact hr1_lb
+  have hden_low : 1 - (3 / 8 : ℝ) / (r1 * (r1 - 2)) ≤
+      ‖(hermiteM m l l).eval w * (mahlerN m l l).eval w / w ^ Mtot‖ := by
+    have hlow := hermiteM_diag_mul_mahlerN_exterior_lower_gen m hm l hr1 hw.ge
+    have hpow_pos : 0 < ‖w‖ ^ Mtot := by
+      have : (0 : ℝ) < r1 * (Mtot : ℝ) := by positivity
+      exact pow_pos (hw ▸ this) Mtot
+    rw [norm_div, norm_pow]
+    exact (le_div_iff₀ hpow_pos).mpr hlow
+  calc
+    ‖(hermiteM m a l).eval w * (mahlerN m l l).eval w / w ^ Mtot‖ /
+        ‖(hermiteM m l l).eval w * (mahlerN m l l).eval w / w ^ Mtot‖
+      ≤ ((1 / (r1 - 2)) * ((m l : ℝ) / |(l : ℝ) - (a : ℝ)| / (Mtot : ℝ))) /
+          (1 - (3 / 8 : ℝ) / (r1 * (r1 - 2))) :=
+        div_le_div₀ (by positivity) hnum hden_pos hden_low
+    _ = ((1 / (r1 - 2)) / (1 - (3 / 8 : ℝ) / (r1 * (r1 - 2)))) *
+          ((m l : ℝ) / (|(l : ℝ) - (a : ℝ)| * (Mtot : ℝ))) := by
+        rw [div_div]
+        ring
+
+private lemma poly_exists_isMaxOn_sphere_ratio_gen {d : ℕ} (m : Fin (d + 1) → ℕ)
+    (hm : ∀ c, 1 ≤ m c) (l : Fin (d + 1)) (A : Polynomial ℂ)
+    {r1 : ℝ} (hr1 : 2 < r1) (hr1_lb : (3 / 8 : ℝ) < r1 * (r1 - 2)) :
+    ∃ w0 ∈ sphere (0 : ℂ) (r1 * ((∑ c, m c : ℕ) : ℝ)),
+      (∀ w ∈ sphere (0 : ℂ) (r1 * ((∑ c, m c : ℕ) : ℝ)),
+        ‖A.eval w / (hermiteM m l l).eval w‖ ≤ ‖A.eval w0 / (hermiteM m l l).eval w0‖) ∧
+      (A ≠ 0 → 0 < ‖A.eval w0 / (hermiteM m l l).eval w0‖) := by
+  set Mtot : ℕ := ∑ c, m c
+  have hMtot : 1 ≤ Mtot :=
+    (hm l).trans (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ l))
+  have hr1p : 0 < r1 := by linarith
+  set ρ1 : ℝ := r1 * (Mtot : ℝ)
+  have hρ1 : 0 < ρ1 := by positivity
+  have hcomp : IsCompact (sphere (0 : ℂ) ρ1) := isCompact_sphere 0 ρ1
+  have hne : (sphere (0 : ℂ) ρ1).Nonempty := NormedSpace.sphere_nonempty.mpr hρ1.le
+  have hcont : ContinuousOn (fun w : ℂ => ‖A.eval w / (hermiteM m l l).eval w‖)
+      (sphere (0 : ℂ) ρ1) := by
+    refine ContinuousOn.norm ?_
+    refine A.continuous.continuousOn.div (hermiteM m l l).continuous.continuousOn ?_
+    intro w hw
+    rw [mem_sphere_zero_iff_norm] at hw
+    exact hermiteM_diag_ne_zero_exterior_gen m hm l hr1 hr1_lb hw.ge
+  obtain ⟨w0, hw0, hmax⟩ := hcomp.exists_isMaxOn hne hcont
+  refine ⟨w0, hw0, fun w hw => hmax hw, ?_⟩
+  intro hA0
+  obtain ⟨w1, hw1, hAw1⟩ := poly_nonzero_on_sphere_exists hA0 hρ1
+  have hQ0 : (hermiteM m l l).eval w1 ≠ 0 := by
+    rw [mem_sphere_zero_iff_norm] at hw1
+    exact hermiteM_diag_ne_zero_exterior_gen m hm l hr1 hr1_lb hw1.ge
+  exact lt_of_lt_of_le (norm_pos_iff.mpr (div_ne_zero hAw1 hQ0)) (hmax hw1)
+
+private lemma exterior_mmp_ratio_le_gen {d : ℕ} (m : Fin (d + 1) → ℕ) (hm : ∀ c, 1 ≤ m c)
+    (l : Fin (d + 1)) (A : Polynomial ℂ) (hA : A.natDegree < m l)
+    {r1 : ℝ} (hr1 : 2 < r1) (hr1_lb : (3 / 8 : ℝ) < r1 * (r1 - 2))
+    {M : ℝ} (hM : ∀ w ∈ sphere (0 : ℂ) (r1 * ((∑ c, m c : ℕ) : ℝ)),
+      ‖A.eval w / (hermiteM m l l).eval w‖ ≤ M)
+    {z : ℂ} (hz : r1 * ((∑ c, m c : ℕ) : ℝ) < ‖z‖) :
+    ‖A.eval z / (hermiteM m l l).eval z‖ ≤
+      (r1 * ((∑ c, m c : ℕ) : ℝ) / ‖z‖) * M := by
+  set Mtot : ℕ := ∑ c, m c
+  have hMtot : 1 ≤ Mtot :=
+    (hm l).trans (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ l))
+  have hr1p : 0 < r1 := by linarith
+  set ρ1 : ℝ := r1 * (Mtot : ℝ)
+  have hρ1 : 0 < ρ1 := by positivity
+  set Q : Polynomial ℂ := hermiteM m l l
+  have hml : 1 ≤ m l := hm l
+  have hA_deg : A.natDegree ≤ m l - 1 := by omega
+  have hQ_deg : Q.natDegree ≤ m l := by simpa [Q] using hermiteM_natDegree_le m hm l l
+  set P1 : Polynomial ℂ := Polynomial.reflect (m l - 1) A
+  set Q1 : Polynomial ℂ := Polynomial.reflect (m l) Q
+  let R : ℂ → ℂ := fun u => P1.eval u / Q1.eval u
+  have hQ1_ne : ∀ u ∈ closedBall (0 : ℂ) ρ1⁻¹, Q1.eval u ≠ 0 := by
+    intro u hu
+    by_cases hu0 : u = 0
+    · subst hu0
+      rw [← Polynomial.coeff_zero_eq_eval_zero]
+      simp only [Q1, Polynomial.coeff_reflect, Polynomial.revAt_le (Nat.zero_le (m l)), tsub_zero]
+      rw [show Q = hermiteM m l l by rfl, coeff_hermiteM_diag]
+      apply inv_ne_zero
+      refine mul_ne_zero (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)) ?_
+      refine Finset.prod_ne_zero_iff.mpr fun c hc => pow_ne_zero _ ?_
+      intro heq
+      apply Finset.ne_of_mem_erase hc
+      ext
+      exact Nat.cast_injective (sub_eq_zero.mp heq).symm
+    · have hu_le : ‖u‖ ≤ ρ1⁻¹ := mem_closedBall_zero_iff.mp hu
+      have hw_ge : ρ1 ≤ ‖u⁻¹‖ := by
+        rw [norm_inv]
+        exact (le_inv_comm₀ (norm_pos_iff.mpr hu0) hρ1).mp hu_le
+      let _inst : Invertible (u⁻¹ : ℂ) := invertibleOfNonzero (inv_ne_zero hu0)
+      have href := Polynomial.eval₂_reflect_mul_pow (RingHom.id ℂ) u⁻¹ (m l) Q hQ_deg
+      change Q1.eval (⅟(u⁻¹)) * (u⁻¹) ^ (m l) = Q.eval u⁻¹ at href
+      rw [invOf_eq_inv, inv_inv] at href
+      have hQw : Q.eval u⁻¹ ≠ 0 := hermiteM_diag_ne_zero_exterior_gen m hm l hr1 hr1_lb hw_ge
+      intro hQ1_0
+      rw [hQ1_0, zero_mul] at href
+      exact hQw href.symm
+  have hR_dc : DiffContOnCl ℂ R (ball 0 ρ1⁻¹) := by
+    refine ⟨fun u hu => ?_, ?_⟩
+    · refine DifferentiableAt.differentiableWithinAt ?_
+      exact P1.differentiableAt.div Q1.differentiableAt (hQ1_ne u (ball_subset_closedBall hu))
+    · rw [closure_ball 0 (inv_pos.mpr hρ1).ne']
+      exact P1.continuous.continuousOn.div Q1.continuous.continuousOn hQ1_ne
+  have hR_rel : ∀ z0 : ℂ, z0 ≠ 0 →
+      R z0⁻¹ = z0 * (A.eval z0 / Q.eval z0) := by
+    intro z0 hz0
+    let _inst : Invertible z0 := invertibleOfNonzero hz0
+    have hrefA := Polynomial.eval₂_reflect_mul_pow (RingHom.id ℂ) z0 (m l - 1) A hA_deg
+    have hrefQ := Polynomial.eval₂_reflect_mul_pow (RingHom.id ℂ) z0 (m l) Q hQ_deg
+    change P1.eval (⅟z0) * z0 ^ (m l - 1) = A.eval z0 at hrefA
+    change Q1.eval (⅟z0) * z0 ^ (m l) = Q.eval z0 at hrefQ
+    rw [invOf_eq_inv] at hrefA hrefQ
+    by_cases hQz : Q.eval z0 = 0
+    · have hQ1z : Q1.eval z0⁻¹ = 0 := by
+        rw [hQz] at hrefQ
+        exact (mul_eq_zero.mp hrefQ).resolve_right (pow_ne_zero _ hz0)
+      simp [R, hQz, hQ1z]
+    · have hQ1z : Q1.eval z0⁻¹ ≠ 0 := by
+        intro h0
+        rw [h0, zero_mul] at hrefQ
+        exact hQz hrefQ.symm
+      rw [← hrefA, ← hrefQ]
+      have hpow : z0 ^ (m l) = z0 ^ (m l - 1) * z0 := by
+        rw [← pow_succ, show m l - 1 + 1 = m l by omega]
+      rw [hpow]
+      have hzpow : z0 ^ (m l - 1) ≠ 0 := pow_ne_zero _ hz0
+      dsimp only [R]
+      field_simp [hQ1z, hzpow, hz0]
+  have hfrontier : ∀ u ∈ frontier (ball (0 : ℂ) ρ1⁻¹), ‖R u‖ ≤ ρ1 * M := by
+    intro u hu
+    rw [frontier_ball 0 (inv_pos.mpr hρ1).ne', mem_sphere_zero_iff_norm] at hu
+    have hu0 : u ≠ 0 := norm_pos_iff.mp (hu ▸ inv_pos.mpr hρ1)
+    have hwnorm : ‖u⁻¹‖ = ρ1 := by rw [norm_inv, hu, inv_inv]
+    have hw_sph : u⁻¹ ∈ sphere (0 : ℂ) ρ1 := mem_sphere_zero_iff_norm.mpr hwnorm
+    have heq := hR_rel u⁻¹ (inv_ne_zero hu0)
+    rw [inv_inv] at heq
+    rw [heq, norm_mul, hwnorm]
+    exact mul_le_mul_of_nonneg_left (hM u⁻¹ hw_sph) hρ1.le
+  have hz0 : z ≠ 0 := norm_pos_iff.mp (hρ1.trans hz)
+  have hzu_mem : z⁻¹ ∈ closure (ball (0 : ℂ) ρ1⁻¹) := by
+    rw [closure_ball 0 (inv_pos.mpr hρ1).ne', mem_closedBall_zero_iff, norm_inv]
+    exact (inv_lt_inv₀ (hρ1.trans hz) hρ1).mpr hz |>.le
+  have hmmp := Complex.norm_le_of_forall_mem_frontier_norm_le isBounded_ball hR_dc
+    hfrontier hzu_mem
+  rw [hR_rel z hz0, norm_mul] at hmmp
+  have hzpos : 0 < ‖z‖ := hρ1.trans hz
+  calc
+    ‖A.eval z / Q.eval z‖ = (‖z‖ * ‖A.eval z / Q.eval z‖) / ‖z‖ := by
+        field_simp [hzpos.ne']
+    _ ≤ (ρ1 * M) / ‖z‖ := div_le_div_of_nonneg_right hmmp hzpos.le
+    _ = (ρ1 / ‖z‖) * M := by ring
+
+/-- Outer-contour diagonal upper bound `1 + (3 / 8) / (r0 * (r0 - 2))` for `r0 > 2`. -/
+noncomputable def hpDiagUb (r0 : ℝ) : ℝ := 1 + (3 / 8 : ℝ) / (r0 * (r0 - 2))
+
+/-- Outer-contour off-diagonal decay factor `1 / (r0 - 2)` for `r0 > 2`. -/
+noncomputable def hpOffdiagC (r0 : ℝ) : ℝ := 1 / (r0 - 2)
+
+/-- Inner-contour Hermite ratio constant `(1 / (r1 - 2)) / (1 - (3 / 8) / (r1 * (r1 - 2)))`. -/
+noncomputable def hpRatioC (r1 : ℝ) : ℝ :=
+  (1 / (r1 - 2)) / (1 - (3 / 8 : ℝ) / (r1 * (r1 - 2)))
+
+private noncomputable def hpF1BoundGen (r0 : ℝ) {d : ℕ} (m : Fin (d + 1) → ℕ)
+    (j a : Fin (d + 1)) : ℝ :=
+  if j = a then hpDiagUb r0
+  else hpOffdiagC r0 * ((m a : ℝ) / (|(j : ℝ) - (a : ℝ)| * ((∑ c, m c : ℕ) : ℝ)))
+
+private noncomputable def hpF2BoundGen (r1 : ℝ) {d : ℕ} (m : Fin (d + 1) → ℕ)
+    (l a : Fin (d + 1)) : ℝ :=
+  if a = l then (1 : ℝ)
+  else hpRatioC r1 * ((m l : ℝ) / (|(l : ℝ) - (a : ℝ)| * ((∑ c, m c : ℕ) : ℝ)))
+
+private lemma hpF1BoundGen_nonneg {r0 : ℝ} (hr0 : 2 < r0) {d : ℕ} (m : Fin (d + 1) → ℕ)
+    (j a : Fin (d + 1)) : 0 ≤ hpF1BoundGen r0 m j a := by
+  dsimp only [hpF1BoundGen, hpDiagUb, hpOffdiagC]
+  have hr02 : 0 < r0 - 2 := sub_pos.mpr hr0
+  have hr0p : 0 < r0 := by linarith
+  split_ifs <;> positivity
+
+private lemma hpF2BoundGen_nonneg {r1 : ℝ} (hr1 : 2 < r1) (hr1_lb : (3 / 8 : ℝ) < r1 * (r1 - 2))
+    {d : ℕ} (m : Fin (d + 1) → ℕ) (l a : Fin (d + 1)) : 0 ≤ hpF2BoundGen r1 m l a := by
+  dsimp only [hpF2BoundGen, hpRatioC]
+  have hr12 : 0 < r1 - 2 := sub_pos.mpr hr1
+  have hr1p : 0 < r1 := by linarith
+  have hden : 0 < 1 - (3 / 8 : ℝ) / (r1 * (r1 - 2)) := by
+    rw [sub_pos, div_lt_one (by positivity)]
+    exact hr1_lb
+  split_ifs <;> positivity
+
+private lemma master_contour_weighted_bound_gen {d : ℕ} (m : Fin (d + 1) → ℕ) (hm : ∀ c, 1 ≤ m c)
+    {r1 r0 : ℝ} (hr1 : 2 < r1) (hr1_lb : (3 / 8 : ℝ) < r1 * (r1 - 2)) (hr10 : r1 < r0)
+    (A B : Fin (d + 1) → Polynomial ℂ) (hA : ∀ j, (A j).natDegree < m j)
+    (hB : ∀ j, (B j).natDegree < m j) (hA0 : A 0 = 0)
+    (Φ : Fin (d + 1) → ℂ → ℂ) (hΦ0 : Φ 0 = 0)
+    {δ : ℝ} (hδ : 0 ≤ δ)
+    (hΦ_dc : ∀ j, j ≠ 0 → DiffContOnCl ℂ (Φ j) (ball 0 (r0 * ((∑ c, m c : ℕ) : ℝ))))
+    (hΦ_bd : ∀ j, j ≠ 0 →
+      ∀ z ∈ sphere (0 : ℂ) (r0 * ((∑ c, m c : ℕ) : ℝ)), ‖Φ j z‖ ≤ δ)
+    (hcong : ∀ k < ∑ c, m c,
+      iteratedDeriv k (fun z : ℂ =>
+        ∑ j : Fin (d + 1), (B j).eval z * Complex.exp ((j : ℂ) * z) -
+          ∑ j : Fin (d + 1), ((A j).eval z * Φ j z) * Complex.exp ((j : ℂ) * z)) 0 = 0)
+    (M : Fin (d + 1) → ℝ) (hM0 : ∀ j, j ≠ 0 → 0 ≤ M j)
+    (hM_bd : ∀ j, j ≠ 0 →
+      ∀ w ∈ sphere (0 : ℂ) (r1 * ((∑ c, m c : ℕ) : ℝ)),
+        ‖(A j).eval w / (hermiteM m j j).eval w‖ ≤ M j)
+    {l : Fin (d + 1)} (hl : l ≠ 0)
+    {w : ℂ} (hw : w ∈ sphere (0 : ℂ) (r1 * ((∑ c, m c : ℕ) : ℝ))) :
+    ‖(B l).eval w / (hermiteM m l l).eval w‖ ≤
+      δ * (M l + (r1 / (r0 - r1)) * ∑ j ∈ Finset.univ.erase 0, M j *
+        ∑ a : Fin (d + 1), hpF1BoundGen r0 m j a * hpF2BoundGen r1 m l a) := by
+  set Mtot : ℕ := ∑ c, m c
+  have hMtot : 1 ≤ Mtot :=
+    (hm l).trans (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ l))
+  have hr1p : 0 < r1 := by linarith
+  have hr0p : 0 < r0 := by linarith
+  have hr0 : 2 < r0 := hr1.trans hr10
+  set ρ1 : ℝ := r1 * (Mtot : ℝ)
+  set ρ0 : ℝ := r0 * (Mtot : ℝ)
+  have hρ1 : 0 < ρ1 := by positivity
+  have hρ0 : 0 < ρ0 := by positivity
+  have hρ10 : ρ1 < ρ0 := mul_lt_mul_of_pos_right hr10 (by positivity)
+  have hw_norm : ‖w‖ = ρ1 := mem_sphere_zero_iff_norm.mp hw
+  have hw_ball : w ∈ ball (0 : ℂ) ρ0 := mem_ball_zero_iff.mpr (hw_norm ▸ hρ10)
+  have hw0 : w ≠ 0 := norm_pos_iff.mp (hw_norm ▸ hρ1)
+  have hQl0 : (hermiteM m l l).eval w ≠ 0 :=
+    hermiteM_diag_ne_zero_exterior_gen m hm l hr1 hr1_lb hw_norm.ge
+  have hΦ_cl : ∀ j : Fin (d + 1), ∀ z ∈ closedBall (0 : ℂ) ρ0, ‖Φ j z‖ ≤ δ := by
+    intro j z hz
+    by_cases hj0 : j = 0
+    · subst hj0; simpa [hΦ0] using hδ
+    · rw [← closure_ball 0 hρ0.ne'] at hz
+      refine Complex.norm_le_of_forall_mem_frontier_norm_le isBounded_ball (hΦ_dc j hj0) ?_ hz
+      intro z' hz'
+      rw [frontier_ball 0 hρ0.ne'] at hz'
+      exact hΦ_bd j hj0 z' hz'
+  let F : Fin (d + 1) → ℂ → ℂ := fun j z => (A j).eval z * Φ j z
+  have hF_dc : ∀ j, DiffContOnCl ℂ (F j) (ball 0 ρ0) := by
+    intro j
+    by_cases hj0 : j = 0
+    · subst hj0
+      simpa [F, hA0] using diffContOnCl_const (c := (0 : ℂ)) (s := ball (0 : ℂ) ρ0)
+    · refine ⟨(A j).differentiable.differentiableOn.mul (hΦ_dc j hj0).differentiableOn, ?_⟩
+      exact (A j).continuous.continuousOn.mul (hΦ_dc j hj0).continuousOn
+  have hid := master_contour_identity m hm hρ0 B hB F hF_dc hcong l hw_ball hw0
+  let g : ℂ → ℂ := fun z =>
+    (∑ a : Fin (d + 1), ∑ j : Fin (d + 1),
+      F j z * (mahlerN m j a).eval z * ((hermiteM m a l).eval w / (hermiteM m l l).eval w)) /
+      (z ^ Mtot * (z - w))
+  have hdiv_id : (B l).eval w / (hermiteM m l l).eval w =
+      F l w / (hermiteM m l l).eval w - (2 * π * I : ℂ)⁻¹ * ∮ z in C(0, ρ0), g z := by
+    have hconst : (∮ z in C(0, ρ0),
+        (∑ a : Fin (d + 1), ∑ j : Fin (d + 1),
+          F j z * (mahlerN m j a).eval z * (hermiteM m a l).eval w) /
+          (z ^ Mtot * (z - w))) / (hermiteM m l l).eval w =
+        ∮ z in C(0, ρ0), g z := by
+      rw [div_eq_mul_inv, mul_comm _ ((hermiteM m l l).eval w)⁻¹,
+        ← circleIntegral.integral_const_mul]
+      refine circleIntegral.integral_congr hρ0.le fun z _ => ?_
+      dsimp only [g]
+      rw [← mul_div_assoc, Finset.mul_sum]
+      congr 1
+      refine Finset.sum_congr rfl fun a _ => ?_
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [mul_left_comm ((hermiteM m l l).eval w)⁻¹]
+      ring
+    calc
+      (B l).eval w / (hermiteM m l l).eval w
+        = (F l w - (2 * π * I : ℂ)⁻¹ * ∮ z in C(0, ρ0),
+            (∑ a : Fin (d + 1), ∑ j : Fin (d + 1),
+              F j z * (mahlerN m j a).eval z * (hermiteM m a l).eval w) /
+              (z ^ Mtot * (z - w))) / (hermiteM m l l).eval w := by rw [hid]
+      _ = F l w / (hermiteM m l l).eval w - (2 * π * I : ℂ)⁻¹ * ((∮ z in C(0, ρ0),
+            (∑ a : Fin (d + 1), ∑ j : Fin (d + 1),
+              F j z * (mahlerN m j a).eval z * (hermiteM m a l).eval w) /
+              (z ^ Mtot * (z - w))) / (hermiteM m l l).eval w) := by ring
+      _ = F l w / (hermiteM m l l).eval w - (2 * π * I : ℂ)⁻¹ * ∮ z in C(0, ρ0), g z := by
+          rw [hconst]
+  have hg_bd : ∀ z ∈ sphere (0 : ℂ) ρ0,
+      ‖g z‖ ≤ (δ * (ρ1 / ρ0) / (ρ0 - ρ1)) * ∑ j ∈ Finset.univ.erase 0,
+        M j * ∑ a : Fin (d + 1), hpF1BoundGen r0 m j a * hpF2BoundGen r1 m l a := by
+    intro z hz
+    have hz_norm : ‖z‖ = ρ0 := mem_sphere_zero_iff_norm.mp hz
+    have hz0 : z ≠ 0 := norm_pos_iff.mp (hz_norm ▸ hρ0)
+    have hzw_norm : ρ0 - ρ1 ≤ ‖z - w‖ := by
+      have htri : ‖z‖ ≤ ‖z - w‖ + ‖w‖ := by simpa using norm_add_le (z - w) w
+      linarith
+    have hzw_pos : 0 < ρ0 - ρ1 := sub_pos.mpr hρ10
+    have hg_rew : g z =
+        (∑ j ∈ Finset.univ.erase 0, Φ j z * ((A j).eval z / (hermiteM m j j).eval z) *
+          ∑ a : Fin (d + 1),
+            ((hermiteM m j j).eval z * (mahlerN m j a).eval z / z ^ Mtot) *
+            ((hermiteM m a l).eval w / (hermiteM m l l).eval w)) / (z - w) := by
+      have hsum_j : ∑ a : Fin (d + 1), ∑ j : Fin (d + 1),
+          F j z * (mahlerN m j a).eval z * ((hermiteM m a l).eval w / (hermiteM m l l).eval w) =
+          ∑ j ∈ Finset.univ.erase 0, ∑ a : Fin (d + 1),
+            F j z * (mahlerN m j a).eval z *
+              ((hermiteM m a l).eval w / (hermiteM m l l).eval w) := by
+        rw [Finset.sum_comm]
+        rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ (0 : Fin (d + 1)))]
+        have hzero0 : ∑ a : Fin (d + 1),
+            F 0 z * (mahlerN m 0 a).eval z *
+              ((hermiteM m a l).eval w / (hermiteM m l l).eval w) = 0 := by
+          refine Finset.sum_eq_zero fun a _ => ?_
+          simp [F, hA0]
+        rw [hzero0, zero_add]
+      have hdiv_z :
+          (∑ j ∈ Finset.univ.erase 0, ∑ a : Fin (d + 1),
+            F j z * (mahlerN m j a).eval z *
+              ((hermiteM m a l).eval w / (hermiteM m l l).eval w)) / z ^ Mtot =
+          ∑ j ∈ Finset.univ.erase 0, Φ j z * ((A j).eval z / (hermiteM m j j).eval z) *
+            ∑ a : Fin (d + 1),
+              ((hermiteM m j j).eval z * (mahlerN m j a).eval z / z ^ Mtot) *
+              ((hermiteM m a l).eval w / (hermiteM m l l).eval w) := by
+        rw [Finset.sum_div]
+        refine Finset.sum_congr rfl fun j hj => ?_
+        have hQj0 : (hermiteM m j j).eval z ≠ 0 :=
+          hermiteM_diag_ne_zero_exterior_gen m hm j hr1 hr1_lb (hρ10.le.trans hz_norm.ge)
+        rw [Finset.sum_div, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun a _ => ?_
+        dsimp only [F]
+        field_simp [hQj0, pow_ne_zero Mtot hz0]
+      dsimp only [g]
+      rw [hsum_j, div_mul_eq_div_div, hdiv_z]
+    rw [hg_rew, norm_div]
+    have hnum_bd :
+        ‖∑ j ∈ Finset.univ.erase 0, Φ j z * ((A j).eval z / (hermiteM m j j).eval z) *
+          ∑ a : Fin (d + 1),
+            ((hermiteM m j j).eval z * (mahlerN m j a).eval z / z ^ Mtot) *
+            ((hermiteM m a l).eval w / (hermiteM m l l).eval w)‖ ≤
+        δ * (ρ1 / ρ0) * ∑ j ∈ Finset.univ.erase 0,
+          M j * ∑ a : Fin (d + 1), hpF1BoundGen r0 m j a * hpF2BoundGen r1 m l a := by
+      refine (norm_sum_le _ _).trans ?_
+      rw [Finset.mul_sum]
+      refine Finset.sum_le_sum fun j hj => ?_
+      have hj0 : j ≠ 0 := Finset.ne_of_mem_erase hj
+      have hΦj : ‖Φ j z‖ ≤ δ := hΦ_cl j z (mem_closedBall_zero_iff.mpr hz_norm.le)
+      have hAj : ‖(A j).eval z / (hermiteM m j j).eval z‖ ≤ (ρ1 / ρ0) * M j := by
+        have hmmp := exterior_mmp_ratio_le_gen m hm j (A j) (hA j) hr1 hr1_lb (hM_bd j hj0)
+          (hz_norm ▸ hρ10)
+        simpa [Mtot, ρ1, hz_norm] using hmmp
+      have hF12 :
+          ‖∑ a : Fin (d + 1),
+              ((hermiteM m j j).eval z * (mahlerN m j a).eval z / z ^ Mtot) *
+              ((hermiteM m a l).eval w / (hermiteM m l l).eval w)‖ ≤
+          ∑ a : Fin (d + 1), hpF1BoundGen r0 m j a * hpF2BoundGen r1 m l a := by
+        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun a _ => ?_)
+        rw [norm_mul]
+        have hf1 : ‖(hermiteM m j j).eval z * (mahlerN m j a).eval z / z ^ Mtot‖ ≤
+            hpF1BoundGen r0 m j a := by
+          dsimp only [hpF1BoundGen]
+          by_cases hja : j = a
+          · subst hja
+            rw [if_pos rfl]
+            exact hermiteM_diag_mul_mahlerN_circle_upper_gen m hm j hr0 hz_norm
+          · rw [if_neg hja]
+            exact hermiteM_offdiag_mul_mahlerN_circle_upper_gen m hm hja hr0 hz_norm
+        have hf2 : ‖(hermiteM m a l).eval w / (hermiteM m l l).eval w‖ ≤
+            hpF2BoundGen r1 m l a := by
+          dsimp only [hpF2BoundGen]
+          by_cases hal : a = l
+          · subst hal
+            rw [if_pos rfl, div_self hQl0, norm_one]
+          · rw [if_neg hal]
+            exact hermiteM_ratio_circle_upper_gen m hm hal hr1 hr1_lb hw_norm
+        exact mul_le_mul hf1 hf2 (norm_nonneg _) (hpF1BoundGen_nonneg hr0 m j a)
+      rw [norm_mul, norm_mul]
+      calc
+        ‖Φ j z‖ * ‖(A j).eval z / (hermiteM m j j).eval z‖ * ‖∑ a : Fin (d + 1), _‖
+          ≤ (δ * ((ρ1 / ρ0) * M j)) *
+              ∑ a : Fin (d + 1), hpF1BoundGen r0 m j a * hpF2BoundGen r1 m l a := by
+            refine mul_le_mul (mul_le_mul hΦj hAj (norm_nonneg _) hδ) hF12 (norm_nonneg _) ?_
+            exact mul_nonneg hδ (mul_nonneg (by positivity) (hM0 j hj0))
+        _ = δ * (ρ1 / ρ0) *
+              (M j * ∑ a : Fin (d + 1), hpF1BoundGen r0 m j a * hpF2BoundGen r1 m l a) := by
+            ring
+    have hsum_nonneg : 0 ≤ δ * (ρ1 / ρ0) * ∑ j ∈ Finset.univ.erase 0,
+        M j * ∑ a : Fin (d + 1), hpF1BoundGen r0 m j a * hpF2BoundGen r1 m l a := by
+      refine mul_nonneg (mul_nonneg hδ (by positivity)) (Finset.sum_nonneg fun j hj => ?_)
+      exact mul_nonneg (hM0 j (Finset.ne_of_mem_erase hj))
+        (Finset.sum_nonneg fun a _ =>
+          mul_nonneg (hpF1BoundGen_nonneg hr0 _ _ _) (hpF2BoundGen_nonneg hr1 hr1_lb _ _ _))
+    calc
+      ‖∑ j ∈ Finset.univ.erase 0, Φ j z * ((A j).eval z / (hermiteM m j j).eval z) *
+          ∑ a : Fin (d + 1),
+            ((hermiteM m j j).eval z * (mahlerN m j a).eval z / z ^ Mtot) *
+            ((hermiteM m a l).eval w / (hermiteM m l l).eval w)‖ / ‖z - w‖
+        ≤ (δ * (ρ1 / ρ0) * ∑ j ∈ Finset.univ.erase 0,
+            M j * ∑ a : Fin (d + 1), hpF1BoundGen r0 m j a * hpF2BoundGen r1 m l a) /
+            (ρ0 - ρ1) :=
+          div_le_div₀ hsum_nonneg hnum_bd hzw_pos hzw_norm
+      _ = (δ * (ρ1 / ρ0) / (ρ0 - ρ1)) * ∑ j ∈ Finset.univ.erase 0,
+            M j * ∑ a : Fin (d + 1), hpF1BoundGen r0 m j a * hpF2BoundGen r1 m l a := by ring
+  have hint_bd :
+      ‖(2 * π * I : ℂ)⁻¹ * ∮ z in C(0, ρ0), g z‖ ≤
+        δ * ((r1 / (r0 - r1)) * ∑ j ∈ Finset.univ.erase 0,
+          M j * ∑ a : Fin (d + 1), hpF1BoundGen r0 m j a * hpF2BoundGen r1 m l a) := by
+    have hsm := circleIntegral.norm_two_pi_i_inv_smul_integral_le_of_norm_le_const hρ0.le hg_bd
+    rw [smul_eq_mul] at hsm
+    refine hsm.trans_eq ?_
+    have hM0_ne : (Mtot : ℝ) ≠ 0 := by positivity
+    have hr_ne : r0 - r1 ≠ 0 := sub_ne_zero.mpr hr10.ne'
+    have hpref : ρ0 * (δ * (ρ1 / ρ0) / (ρ0 - ρ1)) = δ * (r1 / (r0 - r1)) := by
+      dsimp only [ρ1, ρ0]
+      field_simp [hM0_ne, hr0p.ne', hr_ne]
+    rw [← mul_assoc, hpref, mul_assoc]
+  have hfirst_bd : ‖F l w / (hermiteM m l l).eval w‖ ≤ δ * M l := by
+    have heq : F l w / (hermiteM m l l).eval w =
+        Φ l w * ((A l).eval w / (hermiteM m l l).eval w) := by
+      dsimp only [F]
+      ring
+    rw [heq, norm_mul]
+    have hΦl : ‖Φ l w‖ ≤ δ :=
+      hΦ_cl l w (mem_closedBall_zero_iff.mpr (hw_norm ▸ hρ10.le))
+    exact mul_le_mul hΦl (hM_bd l hl w hw) (norm_nonneg _) hδ
+  rw [hdiv_id]
+  calc
+    ‖F l w / (hermiteM m l l).eval w - (2 * π * I : ℂ)⁻¹ * ∮ z in C(0, ρ0), g z‖
+      ≤ ‖F l w / (hermiteM m l l).eval w‖ + ‖(2 * π * I : ℂ)⁻¹ * ∮ z in C(0, ρ0), g z‖ :=
+        norm_sub_le _ _
+    _ ≤ δ * M l + δ * ((r1 / (r0 - r1)) * ∑ j ∈ Finset.univ.erase 0,
+          M j * ∑ a : Fin (d + 1), hpF1BoundGen r0 m j a * hpF2BoundGen r1 m l a) :=
+        add_le_add hfirst_bd hint_bd
+    _ = δ * (M l + (r1 / (r0 - r1)) * ∑ j ∈ Finset.univ.erase 0,
+          M j * ∑ a : Fin (d + 1), hpF1BoundGen r0 m j a * hpF2BoundGen r1 m l a) := by ring
+
+private lemma general_wronskian_stability_gen {d Mtot : ℕ} (m : Fin (d + 1) → ℕ)
+    (hm : ∀ c, 1 ≤ m c) (hM : Mtot = ∑ c, m c)
+    (e : (Σ j : Fin (d + 1), Fin (m j)) ≃ Fin Mtot)
+    (f_pert f_exp : Fin Mtot → ℂ → ℂ)
+    (Φ : Fin (d + 1) → ℂ → ℂ) (hΦ0 : Φ 0 = 0)
+    (r0 : ℝ) (hr0 : 0 < r0)
+    (δ : ℝ) (hδ : 0 ≤ δ) (K_op : ℝ) (hK : 0 ≤ K_op)
+    (hf_exp : ∀ j i w, f_exp (e ⟨j, i⟩) w = w ^ (i : ℕ) * Complex.exp ((j : ℂ) * w))
+    (hf_pert : ∀ j i w,
+      f_pert (e ⟨j, i⟩) w = w ^ (i : ℕ) * (Complex.exp ((j : ℂ) * w) * (1 + Φ j w)))
+    (hΦ_dc : ∀ j, j ≠ 0 → DiffContOnCl ℂ (Φ j) (ball 0 (r0 * (Mtot : ℝ))))
+    (hKop : ∀ (μ : ℂ) (A B : Fin (d + 1) → Polynomial ℂ),
+      (∀ j, (A j).natDegree < m j) → (∀ j, (B j).natDegree < m j) →
+      A 0 = 0 → (∃ l, l ≠ 0 ∧ A l ≠ 0) →
+      (∀ l, l ≠ 0 → B l = μ • A l) →
+      (∀ k < Mtot, iteratedDeriv k (fun z : ℂ =>
+        ∑ j : Fin (d + 1), (B j).eval z * Complex.exp ((j : ℂ) * z) -
+          ∑ j : Fin (d + 1), ((A j).eval z * Φ j z) * Complex.exp ((j : ℂ) * z)) 0 = 0) →
+      ‖μ‖ ≤ K_op * δ) :
+    complexWronskian Mtot f_exp 0 ≠ 0 ∧
+      ‖complexWronskian Mtot f_pert 0 / complexWronskian Mtot f_exp 0 - 1‖ ≤
+        (1 + K_op * δ) ^ (∑ j ∈ Finset.univ.erase 0, m j) - 1 := by
+  subst hM
+  have hMtot : 1 ≤ ∑ c, m c :=
+    (hm 0).trans (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ 0))
+  set ρ0 : ℝ := r0 * ((∑ c, m c : ℕ) : ℝ)
+  have hρ0 : 0 < ρ0 := by positivity
+  have hΦ_cd : ∀ j : Fin (d + 1), ContDiffAt ℂ (∑ c, m c) (Φ j) 0 := by
+    intro j
+    by_cases hj0 : j = 0
+    · subst hj0; rw [hΦ0]; exact contDiffAt_const
+    · have h0nhds : ball (0 : ℂ) ρ0 ∈ 𝓝 0 := isOpen_ball.mem_nhds (mem_ball_self hρ0)
+      exact (((hΦ_dc j hj0).differentiableOn.contDiffOn isOpen_ball).contDiffAt h0nhds).of_le
+        le_top
+  have hG_exp_cd : ∀ j : Fin (d + 1),
+      ContDiffAt ℂ (∑ c, m c) (fun w => Complex.exp ((j : ℂ) * w)) 0 :=
+    fun j => contDiffAt_cexp_const_mul (j : ℂ) (∑ c, m c) 0
+  have hG_pert_cd : ∀ j : Fin (d + 1),
+      ContDiffAt ℂ (∑ c, m c) (fun w => Complex.exp ((j : ℂ) * w) * (1 + Φ j w)) 0 :=
+    fun j => (hG_exp_cd j).mul (contDiffAt_const.add (hΦ_cd j))
+  let Te := wronskianMat (∑ c, m c) f_exp
+  let TG := wronskianMat (∑ c, m c) f_pert
+  have hTe_inj : ∀ v : Fin (∑ c, m c) → ℂ, Te *ᵥ v = 0 → v = 0 := by
+    intro v hv
+    let B := polysOfVec m e v
+    have hcong : ∀ k < ∑ c, m c, iteratedDeriv k (fun z : ℂ =>
+        ∑ j : Fin (d + 1), (B j).eval z * Complex.exp ((j : ℂ) * z) -
+          ∑ j : Fin (d + 1), (0 : ℂ) * Complex.exp ((j : ℂ) * z)) 0 = 0 := by
+      intro k hk
+      have hrw := congrFun hv ⟨k, hk⟩
+      rw [Pi.zero_apply, wronskianMat_mulVec_eq_iteratedDeriv m e f_exp _ hG_exp_cd
+        hf_exp v ⟨k, hk⟩] at hrw
+      simpa using hrw
+    have hB0 : ∀ l : Fin (d + 1), B l = 0 := by
+      intro l
+      have hid := fun {w : ℂ} (hw : w ∈ ball (0 : ℂ) 1) (hw0 : w ≠ 0) =>
+        master_contour_identity m hm one_pos B (polysOfVec_natDegree_lt m hm e v)
+          (fun _ _ => 0) (fun _ => diffContOnCl_const) hcong l hw hw0
+      by_contra hl0
+      have hsph_none : ∀ w ∈ sphere (0 : ℂ) (1 / 2 : ℝ), (B l).eval w = 0 := by
+        intro w hw
+        have hw_norm : ‖w‖ = (1 / 2 : ℝ) := mem_sphere_zero_iff_norm.mp hw
+        have hw_ball : w ∈ ball (0 : ℂ) 1 := mem_ball_zero_iff.mpr (by linarith)
+        have hw0 : w ≠ 0 := norm_pos_iff.mp (by linarith)
+        have heq := hid hw_ball hw0
+        have hint0 : (∮ z in C(0, (1 : ℝ)), (0 : ℂ)) = 0 := by
+          simpa using circleIntegral.integral_const_mul (0 : ℂ) (fun _ => (1 : ℂ)) 0 1
+        simp only [zero_mul, Finset.sum_const_zero, zero_div] at heq
+        rw [hint0, mul_zero, sub_self] at heq
+        exact heq
+      obtain ⟨w, hw, hne⟩ := poly_nonzero_on_sphere_exists hl0 (by norm_num : (0 : ℝ) < 1 / 2)
+      exact hne (hsph_none w hw)
+    exact (polysOfVec_eq_zero_iff m e v).mp hB0
+  have hTe_det : Te.det ≠ 0 := by
+    intro h0
+    obtain ⟨v, hv0, hmul⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr h0
+    exact hv0 (hTe_inj v hmul)
+  refine ⟨hTe_det, ?_⟩
+  change ‖TG.det / Te.det - 1‖ ≤ _
+  have hTe_unit : IsUnit Te.det := isUnit_iff_ne_zero.mpr hTe_det
+  have hdiv_det : TG.det / Te.det = (Te⁻¹ * TG).det := by
+    rw [Matrix.det_mul, Matrix.det_nonsing_inv, Ring.inverse_eq_inv]
+    field_simp [hTe_det]
+  let P : Matrix (Fin (∑ c, m c)) (Fin (∑ c, m c)) ℂ := Te⁻¹ * (TG - Te)
+  have h1P : Te⁻¹ * TG = 1 + P := by
+    dsimp only [P]
+    rw [Matrix.mul_sub, Matrix.nonsing_inv_mul _ hTe_unit]
+    abel
+  rw [hdiv_det, h1P]
+  let p : Fin (∑ c, m c) → Prop := fun s => (e.symm s).1 = 0
+  have hP_col0 : ∀ r s : Fin (∑ c, m c), p s → P r s = 0 := by
+    intro r s hs
+    have hTG_col0 : ∀ k : Fin (∑ c, m c), (TG - Te) k s = 0 := by
+      intro k
+      have h0 : f_pert s = f_exp s := by
+        ext w
+        rcases hxy : e.symm s with ⟨j0, i0⟩
+        have hj0 : j0 = 0 := by simpa [p, hxy] using hs
+        subst hj0
+        have hs_eq : s = e ⟨0, i0⟩ := by
+          rw [← hxy]
+          exact (e.apply_symm_apply s).symm
+        rw [hs_eq, hf_pert, hf_exp, hΦ0]
+        simp
+      dsimp only [Matrix.sub_apply, TG, Te, wronskianMat]
+      rw [h0, sub_self]
+    dsimp only [P, Matrix.mul_apply]
+    exact Finset.sum_eq_zero fun k _ => by rw [hTG_col0 k, mul_zero]
+  have htwo : (1 + P).det =
+      (Matrix.toSquareBlockProp (1 + P) p).det *
+        (Matrix.toSquareBlockProp (1 + P) fun i => ¬ p i).det := by
+    refine Matrix.twoBlockTriangular_det (1 + P) p fun i hi j hj => ?_
+    have hij : i ≠ j := fun h => hi (h ▸ hj)
+    simp [Matrix.add_apply, Matrix.one_apply_ne hij, hP_col0 i j hj]
+  have hblock1 : Matrix.toSquareBlockProp (1 + P) p = 1 := by
+    ext i j
+    simp only [Matrix.toSquareBlockProp_def, Matrix.of_apply, Matrix.add_apply,
+      hP_col0 i.1 j.1 j.2, add_zero, Matrix.one_apply, Subtype.ext_iff]
+  let P_sub : Matrix {s : Fin (∑ c, m c) // ¬ p s} {s : Fin (∑ c, m c) // ¬ p s} ℂ :=
+    Matrix.toSquareBlockProp P (fun i => ¬ p i)
+  have hblock2 : Matrix.toSquareBlockProp (1 + P) (fun i => ¬ p i) = 1 + P_sub := by
+    ext i j
+    simp [P_sub, Matrix.toSquareBlockProp_def, Matrix.one_apply, Subtype.coe_inj]
+  rw [htwo, hblock1, Matrix.det_one, one_mul, hblock2]
+  have hcard_eq : Fintype.card {s : Fin (∑ c, m c) // ¬ p s} = ∑ j ∈ Finset.univ.erase 0, m j := by
+    let e_sub : (Σ j : {j : Fin (d + 1) // j ≠ 0}, Fin (m j.1)) ≃
+        {s : Fin (∑ c, m c) // ¬ p s} :=
+      { toFun := fun ⟨j, i⟩ => ⟨e ⟨j.1, i⟩, by simp [p, j.2]⟩
+        invFun := fun s => ⟨⟨(e.symm s.1).1, s.2⟩, (e.symm s.1).2⟩
+        left_inv := fun ⟨⟨j, hj⟩, i⟩ => by
+          have hmk : ∀ (x : Σ a : Fin (d + 1), Fin (m a)) (hx : x = ⟨j, i⟩) (hx1 : x.1 ≠ 0),
+              (⟨⟨x.1, hx1⟩, x.2⟩ : Σ a : {a : Fin (d + 1) // a ≠ 0}, Fin (m a)) =
+                ⟨⟨j, hj⟩, i⟩ := fun _ hx _ => by cases hx; rfl
+          exact hmk _ (e.symm_apply_apply ⟨j, i⟩) _
+        right_inv := fun s => by
+          ext
+          simp }
+    rw [← Fintype.card_congr e_sub, Fintype.card_sigma]
+    have hfilt : ∑ j : {j : Fin (d + 1) // j ≠ 0}, Fintype.card (Fin (m j.1)) =
+        ∑ j ∈ Finset.univ.filter (fun j : Fin (d + 1) => j ≠ 0), m j := by
+      simp only [Fintype.card_fin]
+      exact (Finset.sum_subtype (Finset.univ.filter (fun j : Fin (d + 1) => j ≠ 0))
+        (by simp) m).symm
+    rw [hfilt]
+    congr 1
+    ext j
+    simp
+  rw [← hcard_eq]
+  refine norm_det_one_add_sub_one_le P_sub (mul_nonneg hK hδ) fun μ v_sub hv0 hmul => ?_
+  let v : Fin (∑ c, m c) → ℂ := fun s => if h : ¬ p s then v_sub ⟨s, h⟩ else 0
+  let w : Fin (∑ c, m c) → ℂ := P *ᵥ v
+  let A : Fin (d + 1) → Polynomial ℂ := polysOfVec m e v
+  let B : Fin (d + 1) → Polynomial ℂ := polysOfVec m e w
+  have hA0 : A 0 = 0 := by
+    dsimp only [A, polysOfVec]
+    refine Finset.sum_eq_zero fun i _ => ?_
+    have hp_e : p (e ⟨0, i⟩) := by simp [p]
+    have hv_zero : v (e ⟨0, i⟩) = 0 := dif_neg (not_not.mpr hp_e)
+    simp [hv_zero]
+  have hA_ne : ∃ l, l ≠ 0 ∧ A l ≠ 0 := by
+    have hv_ex : ∃ s : {s : Fin (∑ c, m c) // ¬ p s}, v_sub s ≠ 0 :=
+      Function.ne_iff.mp hv0
+    rcases hv_ex with ⟨⟨s, hs⟩, hsv⟩
+    refine ⟨(e.symm s).1, hs, ?_⟩
+    intro h0
+    have hc := congrArg (fun q => Polynomial.coeff q (e.symm s).2) h0
+    rw [Polynomial.coeff_zero, polysOfVec_coeff] at hc
+    have hes : e ⟨(e.symm s).1, (e.symm s).2⟩ = s := e.apply_symm_apply s
+    have hvs : v s = v_sub ⟨s, hs⟩ := dif_pos hs
+    rw [hes, hvs] at hc
+    exact hsv hc
+  have hBw_eq : ∀ l, l ≠ 0 → B l = μ • A l := by
+    intro l hl
+    dsimp only [A, B, polysOfVec]
+    rw [Finset.smul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    have hp_e : ¬ p (e ⟨l, i⟩) := by simp [p, hl]
+    have hw_sub : w (e ⟨l, i⟩) = (P_sub *ᵥ v_sub) ⟨e ⟨l, i⟩, hp_e⟩ := by
+      dsimp only [w, P_sub, Matrix.mulVec, dotProduct]
+      rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun s => ¬ p s)]
+      have hzero_part : ∑ x ∈ Finset.univ.filter (fun s => ¬ ¬ p s),
+          P (e ⟨l, i⟩) x * v x = 0 := by
+        refine Finset.sum_eq_zero fun x hx => ?_
+        have hpx : p x := by simpa using (Finset.mem_filter.mp hx).2
+        simp [v, hpx]
+      rw [hzero_part, add_zero]
+      have h_sub_sum : ∑ x : {s : Fin (∑ c, m c) // ¬ p s},
+          P.toSquareBlockProp (fun i => ¬ p i) ⟨e ⟨l, i⟩, hp_e⟩ x * v_sub x =
+          ∑ x : {s : Fin (∑ c, m c) // ¬ p s}, P (e ⟨l, i⟩) x.1 * v x.1 := by
+        refine Finset.sum_congr rfl fun s _ => ?_
+        simp [Matrix.toSquareBlockProp_def, v, s.2]
+      rw [h_sub_sum]
+      exact Finset.sum_subtype (p := fun s => ¬ p s)
+        (Finset.univ.filter (fun s => ¬ p s)) (by simp) (fun x => P (e ⟨l, i⟩) x * v x)
+    have hmu := congrFun hmul ⟨e ⟨l, i⟩, hp_e⟩
+    rw [← hw_sub, Pi.smul_apply, smul_eq_mul] at hmu
+    have hve : v (e ⟨l, i⟩) = v_sub ⟨e ⟨l, i⟩, hp_e⟩ := dif_pos hp_e
+    rw [hmu, ← hve, ← smul_eq_mul μ, ← Polynomial.smul_C, smul_mul_assoc]
+  have hTe_w : Te *ᵥ w = (TG - Te) *ᵥ v := by
+    dsimp only [w, P]
+    rw [Matrix.mulVec_mulVec, ← Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hTe_unit,
+      Matrix.one_mul]
+  have hcong : ∀ k < ∑ c, m c, iteratedDeriv k (fun z : ℂ =>
+      ∑ j : Fin (d + 1), (B j).eval z * Complex.exp ((j : ℂ) * z) -
+        ∑ j : Fin (d + 1), ((A j).eval z * Φ j z) * Complex.exp ((j : ℂ) * z)) 0 = 0 := by
+    intro k hk
+    have hr := congrFun hTe_w ⟨k, hk⟩
+    rw [Matrix.sub_mulVec, Pi.sub_apply] at hr
+    rw [wronskianMat_mulVec_eq_iteratedDeriv m e f_exp _ hG_exp_cd hf_exp w ⟨k, hk⟩] at hr
+    rw [wronskianMat_mulVec_eq_iteratedDeriv m e f_pert _ hG_pert_cd hf_pert v ⟨k, hk⟩] at hr
+    rw [wronskianMat_mulVec_eq_iteratedDeriv m e f_exp _ hG_exp_cd hf_exp v ⟨k, hk⟩] at hr
+    have hs1 : ContDiffAt ℂ k
+        (fun z : ℂ => ∑ j : Fin (d + 1), (B j).eval z * Complex.exp ((j : ℂ) * z)) 0 := by
+      refine ContDiffAt.sum fun j _ => ?_
+      exact (contDiffAt_poly_eval _ k 0).mul ((hG_exp_cd j).of_le (by exact_mod_cast hk.le))
+    have hs_pert : ContDiffAt ℂ k
+        (fun z : ℂ => ∑ j : Fin (d + 1), (A j).eval z *
+          (Complex.exp ((j : ℂ) * z) * (1 + Φ j z))) 0 := by
+      refine ContDiffAt.sum fun j _ => ?_
+      exact (contDiffAt_poly_eval _ k 0).mul ((hG_pert_cd j).of_le (by exact_mod_cast hk.le))
+    have hs_exp : ContDiffAt ℂ k
+        (fun z : ℂ => ∑ j : Fin (d + 1), (A j).eval z * Complex.exp ((j : ℂ) * z)) 0 := by
+      refine ContDiffAt.sum fun j _ => ?_
+      exact (contDiffAt_poly_eval _ k 0).mul ((hG_exp_cd j).of_le (by exact_mod_cast hk.le))
+    have hfun_eq :
+        (fun z : ℂ => ∑ j : Fin (d + 1), (A j).eval z *
+            (Complex.exp ((j : ℂ) * z) * (1 + Φ j z))) -
+          (fun z : ℂ => ∑ j : Fin (d + 1), (A j).eval z * Complex.exp ((j : ℂ) * z)) =
+          fun z : ℂ => ∑ j : Fin (d + 1), ((A j).eval z * Φ j z) * Complex.exp ((j : ℂ) * z) := by
+      ext z
+      simp only [Pi.sub_apply, ← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun j _ => by ring
+    have hs2 : ContDiffAt ℂ k
+        (fun z : ℂ => ∑ j : Fin (d + 1), ((A j).eval z * Φ j z) *
+          Complex.exp ((j : ℂ) * z)) 0 := by
+      rw [← hfun_eq]
+      exact hs_pert.sub hs_exp
+    rw [iteratedDeriv_fun_sub hs1 hs2]
+    rw [← iteratedDeriv_fun_sub hs_pert hs_exp] at hr
+    have hr' : iteratedDeriv k (fun z : ℂ =>
+        ∑ j : Fin (d + 1), (B j).eval z * Complex.exp ((j : ℂ) * z)) 0 =
+        iteratedDeriv k ((fun z : ℂ => ∑ j : Fin (d + 1), (A j).eval z *
+            (Complex.exp ((j : ℂ) * z) * (1 + Φ j z))) -
+          (fun z : ℂ => ∑ j : Fin (d + 1), (A j).eval z * Complex.exp ((j : ℂ) * z))) 0 := hr
+    rw [hfun_eq] at hr'
+    exact sub_eq_zero.mpr hr'
+  exact hKop μ A B (polysOfVec_natDegree_lt m hm e v) (polysOfVec_natDegree_lt m hm e w)
+    hA0 hA_ne hBw_eq hcong
+
+private lemma hp_stability_core_dn1_gen {m0 m1 : ℕ} (hm0 : 1 ≤ m0) (hm1 : 1 ≤ m1)
+    (r1 r0 K_op : ℝ) (hr1 : 2 < r1) (hr1_lb : (3 / 8 : ℝ) < r1 * (r1 - 2)) (hr10 : r1 < r0)
+    (hK1 : 1 + (r1 / (r0 - r1)) * (hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (1 / 4 : ℝ)) ≤
+      K_op)
+    (Φ1 : ℂ → ℂ) {δ : ℝ} (hδ : 0 ≤ δ)
+    (hΦ1_dc : DiffContOnCl ℂ Φ1 (ball 0 (r0 * ((m0 + m1 : ℕ) : ℝ))))
+    (hΦ1_bd : ∀ z ∈ sphere (0 : ℂ) (r0 * ((m0 + m1 : ℕ) : ℝ)), ‖Φ1 z‖ ≤ δ) :
+    complexWronskian (m0 + m1) (hpSystem1 m0 m1 Complex.exp) 0 ≠ 0 ∧
+      ‖complexWronskian (m0 + m1)
+          (hpSystem1 m0 m1 (fun w => Complex.exp w * (1 + Φ1 w))) 0 /
+        complexWronskian (m0 + m1) (hpSystem1 m0 m1 Complex.exp) 0 - 1‖ ≤
+        (1 + K_op * δ) ^ m1 - 1 := by
+  have hr0 : 2 < r0 := hr1.trans hr10
+  have hr0p : 0 < r0 := by linarith
+  have hK_nn : 0 ≤ K_op := by
+    have hr12 : 0 < r1 - 2 := sub_pos.mpr hr1
+    have hr02 : 0 < r0 - 2 := sub_pos.mpr hr0
+    have hr01 : 0 < r0 - r1 := sub_pos.mpr hr10
+    have hr1p : 0 < r1 := by linarith
+    have hden : 0 < 1 - (3 / 8 : ℝ) / (r1 * (r1 - 2)) := by
+      rw [sub_pos, div_lt_one (by positivity)]; exact hr1_lb
+    have hpos : 0 ≤ 1 + (r1 / (r0 - r1)) *
+        (hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (1 / 4 : ℝ)) := by
+      dsimp only [hpDiagUb, hpOffdiagC, hpRatioC]; positivity
+    exact hpos.trans hK1
+  let m : Fin 2 → ℕ := ![m0, m1]
+  have hm : ∀ c : Fin 2, 1 ≤ m c := fun c => by fin_cases c <;> simp [m, hm0, hm1]
+  have hM : m0 + m1 = ∑ c : Fin 2, m c := by simp [m, Fin.sum_univ_two]
+  have herase : ∑ j ∈ (Finset.univ : Finset (Fin 2)).erase 0, m j = m1 := by
+    have hs := Finset.add_sum_erase (Finset.univ : Finset (Fin 2)) m (Finset.mem_univ 0)
+    rw [Fin.sum_univ_two] at hs
+    simp only [m, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one] at hs ⊢
+    omega
+  let Φ : Fin 2 → ℂ → ℂ := fun j => if j = 0 then 0 else Φ1
+  have hΦ0 : Φ 0 = 0 := by simp [Φ]
+  have hf_exp : ∀ (j : Fin 2) (i : Fin (m j)) (w : ℂ),
+      hpSystem1 m0 m1 Complex.exp (hpIndexEquiv1 m0 m1 ⟨j, i⟩) w =
+        w ^ (i : ℕ) * Complex.exp ((j : ℂ) * w) := by
+    intro j i w
+    rcases j with ⟨_ | _ | j, hj⟩
+    · have hi : (i : ℕ) < m0 := by have h := i.isLt; dsimp only [m] at h; exact h
+      rw [show hpIndexEquiv1 m0 m1 ⟨⟨_, hj⟩, i⟩ = Fin.castAdd m1 ⟨i.1, hi⟩ from rfl]
+      rw [hpSystem1, Fin.addCases_left]
+      simp
+    · have hi : (i : ℕ) < m1 := by have h := i.isLt; dsimp only [m] at h; exact h
+      rw [show hpIndexEquiv1 m0 m1 ⟨⟨_, hj⟩, i⟩ = Fin.natAdd m0 ⟨i.1, hi⟩ from rfl]
+      rw [hpSystem1, Fin.addCases_right]
+      simp
+    · omega
+  have hf_pert : ∀ (j : Fin 2) (i : Fin (m j)) (w : ℂ),
+      hpSystem1 m0 m1 (fun z => Complex.exp z * (1 + Φ1 z)) (hpIndexEquiv1 m0 m1 ⟨j, i⟩) w =
+        w ^ (i : ℕ) * (Complex.exp ((j : ℂ) * w) * (1 + Φ j w)) := by
+    intro j i w
+    rcases j with ⟨_ | _ | j, hj⟩
+    · have hi : (i : ℕ) < m0 := by have h := i.isLt; dsimp only [m] at h; exact h
+      rw [show hpIndexEquiv1 m0 m1 ⟨⟨_, hj⟩, i⟩ = Fin.castAdd m1 ⟨i.1, hi⟩ from rfl]
+      rw [hpSystem1, Fin.addCases_left]
+      conv_lhs => change w ^ (i : ℕ); rw [← mul_one (w ^ (i : ℕ))]
+      congr 1
+      rw [show (⟨_, hj⟩ : Fin 2) = 0 from Fin.ext rfl]
+      simp [Φ]
+    · have hi : (i : ℕ) < m1 := by have h := i.isLt; dsimp only [m] at h; exact h
+      rw [show hpIndexEquiv1 m0 m1 ⟨⟨_, hj⟩, i⟩ = Fin.natAdd m0 ⟨i.1, hi⟩ from rfl]
+      rw [hpSystem1, Fin.addCases_right]
+      congr 1
+      rw [show (⟨_, hj⟩ : Fin 2) = 1 from Fin.ext rfl]
+      simp [Φ]
+    · omega
+  have hΦ_dc' : ∀ j : Fin 2, j ≠ 0 →
+      DiffContOnCl ℂ (Φ j) (ball 0 (r0 * ((m0 + m1 : ℕ) : ℝ))) := by
+    intro j hj
+    fin_cases j
+    · exact absurd rfl hj
+    · simpa [Φ] using hΦ1_dc
+  have hΦ_bd' : ∀ j : Fin 2, j ≠ 0 →
+      ∀ z ∈ sphere (0 : ℂ) (r0 * ((∑ c, m c : ℕ) : ℝ)), ‖Φ j z‖ ≤ δ := by
+    intro j hj z hz
+    fin_cases j
+    · exact absurd rfl hj
+    · rw [← hM] at hz
+      simpa [Φ] using hΦ1_bd z hz
+  have hKop : ∀ (μ : ℂ) (A B : Fin 2 → Polynomial ℂ),
+      (∀ j, (A j).natDegree < m j) → (∀ j, (B j).natDegree < m j) →
+      A 0 = 0 → (∃ l, l ≠ 0 ∧ A l ≠ 0) →
+      (∀ l, l ≠ 0 → B l = μ • A l) →
+      (∀ k < m0 + m1, iteratedDeriv k (fun z : ℂ =>
+        ∑ j : Fin 2, (B j).eval z * Complex.exp ((j : ℂ) * z) -
+          ∑ j : Fin 2, ((A j).eval z * Φ j z) * Complex.exp ((j : ℂ) * z)) 0 = 0) →
+      ‖μ‖ ≤ K_op * δ := by
+    intro μ A B hA hB hA0 ⟨l, hl0, hAl⟩ hBw hcong
+    have hl1 : l = 1 := by fin_cases l <;> simp_all
+    subst hl1
+    obtain ⟨w1, hw1_sph, hM1_bd, hM1_pos⟩ :=
+      poly_exists_isMaxOn_sphere_ratio_gen m hm 1 (A 1) hr1 hr1_lb
+    set M1 : ℝ := ‖(A 1).eval w1 / (hermiteM m 1 1).eval w1‖
+    have hM1p : 0 < M1 := hM1_pos hAl
+    let M : Fin 2 → ℝ := fun j => if j = 1 then M1 else 0
+    have hM0 : ∀ j : Fin 2, j ≠ 0 → 0 ≤ M j := by
+      intro j _; dsimp only [M]; split_ifs <;> linarith
+    have hM_bd : ∀ j : Fin 2, j ≠ 0 →
+        ∀ w ∈ sphere (0 : ℂ) (r1 * ((∑ c, m c : ℕ) : ℝ)),
+          ‖(A j).eval w / (hermiteM m j j).eval w‖ ≤ M j := by
+      intro j hj w hw
+      have hj1 : j = 1 := by fin_cases j <;> simp_all
+      subst hj1
+      simpa [M] using hM1_bd w hw
+    have hΦ_dc_sum : ∀ j : Fin 2, j ≠ 0 →
+        DiffContOnCl ℂ (Φ j) (ball 0 (r0 * ((∑ c, m c : ℕ) : ℝ))) := by
+      simpa only [← hM] using hΦ_dc'
+    have hcong_sum : ∀ k < ∑ c, m c, iteratedDeriv k (fun z : ℂ =>
+        ∑ j : Fin 2, (B j).eval z * Complex.exp ((j : ℂ) * z) -
+          ∑ j : Fin 2, ((A j).eval z * Φ j z) * Complex.exp ((j : ℂ) * z)) 0 = 0 := by
+      simpa only [← hM] using hcong
+    have hmcb := master_contour_weighted_bound_gen m hm hr1 hr1_lb hr10 A B hA hB hA0 Φ hΦ0
+      hδ hΦ_dc_sum hΦ_bd' hcong_sum M hM0 hM_bd (by decide : (1 : Fin 2) ≠ 0) hw1_sph
+    have hLHS : ‖(B 1).eval w1 / (hermiteM m 1 1).eval w1‖ = ‖μ‖ * M1 := by
+      rw [hBw 1 (by decide), Polynomial.eval_smul, smul_eq_mul, mul_div_assoc, norm_mul]
+    have herase1 : (Finset.univ : Finset (Fin 2)).erase 0 = {1} := by decide
+    set Mtot : ℕ := ∑ c, m c
+    have hMpos : (0 : ℝ) < (Mtot : ℝ) := by
+      have : 1 ≤ Mtot := by rw [← hM]; omega
+      positivity
+    set x0 : ℝ := (m 0 : ℝ) / (Mtot : ℝ)
+    set x1 : ℝ := (m 1 : ℝ) / (Mtot : ℝ)
+    have hx_sum : x0 + x1 = 1 := by
+      dsimp only [x0, x1]
+      rw [← add_div, ← Nat.cast_add, show m 0 + m 1 = Mtot by simp [Mtot, Fin.sum_univ_two]]
+      exact div_self hMpos.ne'
+    have hx01 : x0 * x1 ≤ 1 / 4 := by nlinarith [sq_nonneg (x0 - x1)]
+    have hFsum : ∑ a : Fin 2, hpF1BoundGen r0 m 1 a * hpF2BoundGen r1 m 1 a =
+        hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (x0 * x1) := by
+      rw [Fin.sum_univ_two]
+      simp only [hpF1BoundGen, hpF2BoundGen, ↓reduceIte, if_neg (by decide : (1 : Fin 2) ≠ 0),
+        if_neg (by decide : (0 : Fin 2) ≠ 1)]
+      have h01 : |((1 : Fin 2) : ℝ) - ((0 : Fin 2) : ℝ)| = 1 := by norm_num
+      rw [h01, one_mul]
+      dsimp only [x0, x1]
+      ring
+    rw [herase1, Finset.sum_singleton, hFsum] at hmcb
+    have hM_val : M 1 = M1 := by simp [M]
+    rw [hLHS, hM_val] at hmcb
+    have hc12_nn : 0 ≤ hpOffdiagC r0 * hpRatioC r1 := by
+      have hr12 : 0 < r1 - 2 := sub_pos.mpr hr1
+      have hr02 : 0 < r0 - 2 := sub_pos.mpr hr0
+      have hr1p : 0 < r1 := by linarith
+      have hden : 0 < 1 - (3 / 8 : ℝ) / (r1 * (r1 - 2)) := by
+        rw [sub_pos, div_lt_one (by positivity)]; exact hr1_lb
+      dsimp only [hpOffdiagC, hpRatioC]; positivity
+    have hFsum_le : hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (x0 * x1) ≤
+        hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (1 / 4 : ℝ) :=
+      add_le_add le_rfl (mul_le_mul_of_nonneg_left hx01 hc12_nn)
+    have hrow : 1 + (r1 / (r0 - r1)) *
+        (hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (x0 * x1)) ≤ K_op := by
+      have hr_nn : 0 ≤ r1 / (r0 - r1) := by
+        have : 0 < r1 := by linarith
+        have : 0 < r0 - r1 := sub_pos.mpr hr10
+        positivity
+      exact (add_le_add le_rfl (mul_le_mul_of_nonneg_left hFsum_le hr_nn)).trans hK1
+    have hle_mul : ‖μ‖ * M1 ≤ (K_op * δ) * M1 := by
+      calc
+        ‖μ‖ * M1 ≤ δ * (M1 + (r1 / (r0 - r1)) *
+            (M1 * (hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (x0 * x1)))) := hmcb
+        _ = (δ * (1 + (r1 / (r0 - r1)) *
+            (hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (x0 * x1)))) * M1 := by ring
+        _ ≤ (K_op * δ) * M1 := by
+            refine mul_le_mul_of_nonneg_right ?_ hM1p.le
+            rw [mul_comm K_op δ]
+            exact mul_le_mul_of_nonneg_left hrow hδ
+    exact le_of_mul_le_mul_right hle_mul hM1p
+  have hgen := general_wronskian_stability_gen m hm hM (hpIndexEquiv1 m0 m1)
+    (hpSystem1 m0 m1 (fun z => Complex.exp z * (1 + Φ1 z)))
+    (hpSystem1 m0 m1 Complex.exp) Φ hΦ0 r0 hr0p δ hδ K_op hK_nn
+    hf_exp hf_pert hΦ_dc' hKop
+  simpa only [herase] using hgen
+
+private lemma hp_stability_core_dn2_gen {m0 m1 m2 : ℕ} (hm2 : 1 ≤ m2) (hm21 : m2 ≤ m1)
+    (hm10 : m1 ≤ m0)
+    (r1 r0 w_opt K_op : ℝ) (hr1 : 2 < r1) (hr1_lb : (3 / 8 : ℝ) < r1 * (r1 - 2))
+    (hr10 : r1 < r0) (hw_pos : 0 < w_opt)
+    (hK1 : 1 + (r1 / (r0 - r1)) *
+      ((hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (1 / 4 : ℝ)) +
+        w_opt * ((hpOffdiagC r0 + hpDiagUb r0 * hpRatioC r1) * (1 / 2 : ℝ) +
+          (hpOffdiagC r0 * hpRatioC r1 / 2) * (1 / 4 : ℝ))) ≤ K_op)
+    (hK2 : w_opt + (r1 / (r0 - r1)) *
+      (((hpDiagUb r0 * hpRatioC r1 + hpOffdiagC r0) * (1 / 3 : ℝ) +
+          (hpOffdiagC r0 * hpRatioC r1 / 2) * (1 / 4 : ℝ)) +
+        w_opt * (hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (1 / 4 : ℝ))) ≤ w_opt * K_op)
+    (Φ1 Φ2 : ℂ → ℂ) {δ : ℝ} (hδ : 0 ≤ δ)
+    (hΦ1_dc : DiffContOnCl ℂ Φ1 (ball 0 (r0 * ((m0 + m1 + m2 : ℕ) : ℝ))))
+    (hΦ2_dc : DiffContOnCl ℂ Φ2 (ball 0 (r0 * ((m0 + m1 + m2 : ℕ) : ℝ))))
+    (hΦ1_bd : ∀ z ∈ sphere (0 : ℂ) (r0 * ((m0 + m1 + m2 : ℕ) : ℝ)), ‖Φ1 z‖ ≤ δ)
+    (hΦ2_bd : ∀ z ∈ sphere (0 : ℂ) (r0 * ((m0 + m1 + m2 : ℕ) : ℝ)), ‖Φ2 z‖ ≤ δ) :
+    complexWronskian (m0 + m1 + m2)
+        (hpSystem2 m0 m1 m2 Complex.exp (fun w => Complex.exp (2 * w))) 0 ≠ 0 ∧
+      ‖complexWronskian (m0 + m1 + m2)
+          (hpSystem2 m0 m1 m2 (fun w => Complex.exp w * (1 + Φ1 w))
+            (fun w => Complex.exp (2 * w) * (1 + Φ2 w))) 0 /
+        complexWronskian (m0 + m1 + m2)
+          (hpSystem2 m0 m1 m2 Complex.exp (fun w => Complex.exp (2 * w))) 0 - 1‖ ≤
+        (1 + K_op * δ) ^ (m1 + m2) - 1 := by
+  have hr0 : 2 < r0 := hr1.trans hr10
+  have hr0p : 0 < r0 := by linarith
+  have hr12 : 0 < r1 - 2 := sub_pos.mpr hr1
+  have hr02 : 0 < r0 - 2 := sub_pos.mpr hr0
+  have hr01 : 0 < r0 - r1 := sub_pos.mpr hr10
+  have hr1p : 0 < r1 := by linarith
+  have hden : 0 < 1 - (3 / 8 : ℝ) / (r1 * (r1 - 2)) := by
+    rw [sub_pos, div_lt_one (by positivity)]; exact hr1_lb
+  have hU_nn : 0 ≤ hpDiagUb r0 := by dsimp only [hpDiagUb]; positivity
+  have hc1_nn : 0 ≤ hpOffdiagC r0 := by dsimp only [hpOffdiagC]; positivity
+  have hc2_nn : 0 ≤ hpRatioC r1 := by dsimp only [hpRatioC]; positivity
+  have hc12_nn : 0 ≤ hpOffdiagC r0 * hpRatioC r1 := mul_nonneg hc1_nn hc2_nn
+  have hc1_c2_sum : 0 ≤ hpOffdiagC r0 + hpDiagUb r0 * hpRatioC r1 :=
+    add_nonneg hc1_nn (mul_nonneg hU_nn hc2_nn)
+  have hU_c2_c1 : 0 ≤ hpDiagUb r0 * hpRatioC r1 + hpOffdiagC r0 :=
+    add_nonneg (mul_nonneg hU_nn hc2_nn) hc1_nn
+  have hr_nn : 0 ≤ r1 / (r0 - r1) := by positivity
+  have hK_nn : 0 ≤ K_op := by
+    have hpos : 0 ≤ 1 + (r1 / (r0 - r1)) *
+        ((hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (1 / 4 : ℝ)) +
+          w_opt * ((hpOffdiagC r0 + hpDiagUb r0 * hpRatioC r1) * (1 / 2 : ℝ) +
+            (hpOffdiagC r0 * hpRatioC r1 / 2) * (1 / 4 : ℝ))) := by positivity
+    exact hpos.trans hK1
+  have hm1 : 1 ≤ m1 := hm2.trans hm21
+  have hm0 : 1 ≤ m0 := hm1.trans hm10
+  let m : Fin 3 → ℕ := ![m0, m1, m2]
+  have hm : ∀ c : Fin 3, 1 ≤ m c := fun c => by fin_cases c <;> simp [m, hm0, hm1, hm2]
+  have hM : m0 + m1 + m2 = ∑ c : Fin 3, m c := by simp [m, Fin.sum_univ_three, add_assoc]
+  have herase : ∑ j ∈ (Finset.univ : Finset (Fin 3)).erase 0, m j = m1 + m2 := by
+    have hs := Finset.add_sum_erase (Finset.univ : Finset (Fin 3)) m (Finset.mem_univ 0)
+    rw [Fin.sum_univ_three] at hs
+    simp only [m, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at hs ⊢
+    omega
+  let Φ : Fin 3 → ℂ → ℂ := ![0, Φ1, Φ2]
+  have hΦ0 : Φ 0 = 0 := by simp [Φ]
+  have hf_exp : ∀ (j : Fin 3) (i : Fin (m j)) (w : ℂ),
+      hpSystem2 m0 m1 m2 Complex.exp (fun z => Complex.exp (2 * z))
+          (hpIndexEquiv2 m0 m1 m2 ⟨j, i⟩) w =
+        w ^ (i : ℕ) * Complex.exp ((j : ℂ) * w) := by
+    intro j i w
+    rcases j with ⟨_ | _ | _ | j, hj⟩
+    · have hi : (i : ℕ) < m0 := by have h := i.isLt; dsimp only [m] at h; exact h
+      rw [show hpIndexEquiv2 m0 m1 m2 ⟨⟨_, hj⟩, i⟩ =
+        Fin.castAdd m2 (Fin.castAdd m1 ⟨i.1, hi⟩) from rfl]
+      rw [hpSystem2, Fin.addCases_left, hpSystem1, Fin.addCases_left]
+      simp
+    · have hi : (i : ℕ) < m1 := by have h := i.isLt; dsimp only [m] at h; exact h
+      rw [show hpIndexEquiv2 m0 m1 m2 ⟨⟨_, hj⟩, i⟩ =
+        Fin.castAdd m2 (Fin.natAdd m0 ⟨i.1, hi⟩) from rfl]
+      rw [hpSystem2, Fin.addCases_left, hpSystem1, Fin.addCases_right]
+      simp
+    · have hi : (i : ℕ) < m2 := by have h := i.isLt; dsimp only [m] at h; exact h
+      rw [show hpIndexEquiv2 m0 m1 m2 ⟨⟨_, hj⟩, i⟩ =
+        Fin.natAdd (m0 + m1) ⟨i.1, hi⟩ from rfl]
+      rw [hpSystem2, Fin.addCases_right]
+      simp
+    · omega
+  have hf_pert : ∀ (j : Fin 3) (i : Fin (m j)) (w : ℂ),
+      hpSystem2 m0 m1 m2 (fun z => Complex.exp z * (1 + Φ1 z))
+          (fun z => Complex.exp (2 * z) * (1 + Φ2 z))
+          (hpIndexEquiv2 m0 m1 m2 ⟨j, i⟩) w =
+        w ^ (i : ℕ) * (Complex.exp ((j : ℂ) * w) * (1 + Φ j w)) := by
+    intro j i w
+    rcases j with ⟨_ | _ | _ | j, hj⟩
+    · have hi : (i : ℕ) < m0 := by have h := i.isLt; dsimp only [m] at h; exact h
+      rw [show hpIndexEquiv2 m0 m1 m2 ⟨⟨_, hj⟩, i⟩ =
+        Fin.castAdd m2 (Fin.castAdd m1 ⟨i.1, hi⟩) from rfl]
+      rw [hpSystem2, Fin.addCases_left, hpSystem1, Fin.addCases_left]
+      conv_lhs => change w ^ (i : ℕ); rw [← mul_one (w ^ (i : ℕ))]
+      congr 1
+      rw [show (⟨_, hj⟩ : Fin 3) = 0 from Fin.ext rfl]
+      simp [Φ]
+    · have hi : (i : ℕ) < m1 := by have h := i.isLt; dsimp only [m] at h; exact h
+      rw [show hpIndexEquiv2 m0 m1 m2 ⟨⟨_, hj⟩, i⟩ =
+        Fin.castAdd m2 (Fin.natAdd m0 ⟨i.1, hi⟩) from rfl]
+      rw [hpSystem2, Fin.addCases_left, hpSystem1, Fin.addCases_right]
+      congr 1
+      rw [show (⟨_, hj⟩ : Fin 3) = 1 from Fin.ext rfl]
+      simp [Φ]
+    · have hi : (i : ℕ) < m2 := by have h := i.isLt; dsimp only [m] at h; exact h
+      rw [show hpIndexEquiv2 m0 m1 m2 ⟨⟨_, hj⟩, i⟩ =
+        Fin.natAdd (m0 + m1) ⟨i.1, hi⟩ from rfl]
+      rw [hpSystem2, Fin.addCases_right]
+      congr 1
+    · omega
+  have hΦ_dc' : ∀ j : Fin 3, j ≠ 0 →
+      DiffContOnCl ℂ (Φ j) (ball 0 (r0 * ((m0 + m1 + m2 : ℕ) : ℝ))) := by
+    intro j hj
+    fin_cases j
+    · exact absurd rfl hj
+    · simpa [Φ] using hΦ1_dc
+    · simpa [Φ] using hΦ2_dc
+  have hΦ_bd' : ∀ j : Fin 3, j ≠ 0 →
+      ∀ z ∈ sphere (0 : ℂ) (r0 * ((∑ c, m c : ℕ) : ℝ)), ‖Φ j z‖ ≤ δ := by
+    intro j hj z hz
+    fin_cases j
+    · exact absurd rfl hj
+    · rw [← hM] at hz; simpa [Φ] using hΦ1_bd z hz
+    · rw [← hM] at hz; simpa [Φ] using hΦ2_bd z hz
+  have hKop : ∀ (μ : ℂ) (A B : Fin 3 → Polynomial ℂ),
+      (∀ j, (A j).natDegree < m j) → (∀ j, (B j).natDegree < m j) →
+      A 0 = 0 → (∃ l, l ≠ 0 ∧ A l ≠ 0) →
+      (∀ l, l ≠ 0 → B l = μ • A l) →
+      (∀ k < m0 + m1 + m2, iteratedDeriv k (fun z : ℂ =>
+        ∑ j : Fin 3, (B j).eval z * Complex.exp ((j : ℂ) * z) -
+          ∑ j : Fin 3, ((A j).eval z * Φ j z) * Complex.exp ((j : ℂ) * z)) 0 = 0) →
+      ‖μ‖ ≤ K_op * δ := by
+    intro μ A B hA hB hA0 ⟨l, hl0, hAl⟩ hBw hcong
+    obtain ⟨w1, hw1_sph, hM1_bd, hM1_pos⟩ :=
+      poly_exists_isMaxOn_sphere_ratio_gen m hm 1 (A 1) hr1 hr1_lb
+    obtain ⟨w2, hw2_sph, hM2_bd, hM2_pos⟩ :=
+      poly_exists_isMaxOn_sphere_ratio_gen m hm 2 (A 2) hr1 hr1_lb
+    set M1 : ℝ := ‖(A 1).eval w1 / (hermiteM m 1 1).eval w1‖
+    set M2 : ℝ := ‖(A 2).eval w2 / (hermiteM m 2 2).eval w2‖
+    set S : ℝ := max M1 (w_opt⁻¹ * M2)
+    have hM1_le_S : M1 ≤ S := le_max_left _ _
+    have hM2_le_S : M2 ≤ w_opt * S := by
+      have h1 : w_opt⁻¹ * M2 ≤ S := le_max_right M1 (w_opt⁻¹ * M2)
+      calc
+        M2 = w_opt * (w_opt⁻¹ * M2) := by field_simp [hw_pos.ne']
+        _ ≤ w_opt * S := mul_le_mul_of_nonneg_left h1 hw_pos.le
+    have hSp : 0 < S := by
+      fin_cases l
+      · exact absurd rfl hl0
+      · exact lt_of_lt_of_le (hM1_pos hAl) hM1_le_S
+      · have h2 : 0 < w_opt⁻¹ * M2 := mul_pos (inv_pos.mpr hw_pos) (hM2_pos hAl)
+        exact lt_of_lt_of_le h2 (le_max_right _ _)
+    let M : Fin 3 → ℝ := ![0, M1, M2]
+    have hM0 : ∀ j : Fin 3, j ≠ 0 → 0 ≤ M j := by
+      intro j hj
+      fin_cases j
+      · exact absurd rfl hj
+      · exact norm_nonneg _
+      · exact norm_nonneg _
+    have hM_bd : ∀ j : Fin 3, j ≠ 0 →
+        ∀ w ∈ sphere (0 : ℂ) (r1 * ((∑ c, m c : ℕ) : ℝ)),
+          ‖(A j).eval w / (hermiteM m j j).eval w‖ ≤ M j := by
+      intro j hj w hw
+      fin_cases j
+      · exact absurd rfl hj
+      · simpa [M] using hM1_bd w hw
+      · simpa [M] using hM2_bd w hw
+    have hΦ_dc_sum : ∀ j : Fin 3, j ≠ 0 →
+        DiffContOnCl ℂ (Φ j) (ball 0 (r0 * ((∑ c, m c : ℕ) : ℝ))) := by
+      simpa only [← hM] using hΦ_dc'
+    have hcong_sum : ∀ k < ∑ c, m c, iteratedDeriv k (fun z : ℂ =>
+        ∑ j : Fin 3, (B j).eval z * Complex.exp ((j : ℂ) * z) -
+          ∑ j : Fin 3, ((A j).eval z * Φ j z) * Complex.exp ((j : ℂ) * z)) 0 = 0 := by
+      simpa only [← hM] using hcong
+    have herase2 : (Finset.univ : Finset (Fin 3)).erase 0 = {1, 2} := by decide
+    set Mtot : ℕ := ∑ c, m c
+    have hMpos : (0 : ℝ) < (Mtot : ℝ) := by
+      have : 1 ≤ Mtot := by rw [← hM]; omega
+      positivity
+    set x0 : ℝ := (m 0 : ℝ) / (Mtot : ℝ)
+    set x1 : ℝ := (m 1 : ℝ) / (Mtot : ℝ)
+    set x2 : ℝ := (m 2 : ℝ) / (Mtot : ℝ)
+    have hx0 : 0 ≤ x0 := by positivity
+    have hx1 : 0 ≤ x1 := by positivity
+    have hx2 : 0 ≤ x2 := by positivity
+    have hx21 : x2 ≤ x1 := div_le_div_of_nonneg_right (by exact_mod_cast hm21) hMpos.le
+    have hx10 : x1 ≤ x0 := div_le_div_of_nonneg_right (by exact_mod_cast hm10) hMpos.le
+    have hx_sum : x0 + x1 + x2 = 1 := by
+      dsimp only [x0, x1, x2]
+      rw [← add_div, ← add_div, ← Nat.cast_add, ← Nat.cast_add,
+        show m 0 + m 1 + m 2 = Mtot by simp [Mtot, Fin.sum_univ_three, add_assoc]]
+      exact div_self hMpos.ne'
+    have hx1_le : x1 ≤ 1 / 2 := by linarith only [hx2, hx10, hx_sum]
+    have hx2_le : x2 ≤ 1 / 3 := by linarith only [hx21, hx10, hx_sum]
+    have hx1_02 : x1 * (x0 + x2) ≤ 1 / 4 := by
+      nlinarith only [sq_nonneg (x1 - (x0 + x2)), hx_sum]
+    have hx10_prod : x1 * x0 ≤ 1 / 4 := by
+      nlinarith only [sq_nonneg (x1 - x0), hx0, hx1, hx2, hx_sum]
+    have hx20_prod : x2 * x0 ≤ 1 / 4 := by
+      nlinarith only [sq_nonneg (x2 - x0), hx0, hx1, hx2, hx_sum]
+    have hx2_01 : x2 * (x0 / 4 + x1) ≤ 1 / 4 := by
+      have h1 : x2 * (x0 + x1) ≤ 1 / 4 := by
+        nlinarith only [sq_nonneg (x2 - (x0 + x1)), hx_sum]
+      nlinarith only [h1, hx0, hx2]
+    have h10 : |((1 : Fin 3) : ℝ) - ((0 : Fin 3) : ℝ)| = 1 := by norm_num
+    have h12 : |((1 : Fin 3) : ℝ) - ((2 : Fin 3) : ℝ)| = 1 := by norm_num
+    have h20 : |((2 : Fin 3) : ℝ) - ((0 : Fin 3) : ℝ)| = 2 := by norm_num
+    have h21 : |((2 : Fin 3) : ℝ) - ((1 : Fin 3) : ℝ)| = 1 := by norm_num
+    rcases le_total (w_opt⁻¹ * M2) M1 with hS1 | hS2
+    · have hSM1 : S = M1 := max_eq_left hS1
+      have hmcb := master_contour_weighted_bound_gen m hm hr1 hr1_lb hr10 A B hA hB hA0 Φ hΦ0
+        hδ hΦ_dc_sum hΦ_bd' hcong_sum M hM0 hM_bd (by decide : (1 : Fin 3) ≠ 0) hw1_sph
+      have hLHS : ‖(B 1).eval w1 / (hermiteM m 1 1).eval w1‖ = ‖μ‖ * S := by
+        rw [hSM1, hBw 1 (by decide), Polynomial.eval_smul, smul_eq_mul, mul_div_assoc, norm_mul]
+      rw [herase2, Finset.sum_pair (by decide : (1 : Fin 3) ≠ 2)] at hmcb
+      have hF11 : ∑ a : Fin 3, hpF1BoundGen r0 m 1 a * hpF2BoundGen r1 m 1 a =
+          hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (x1 * (x0 + x2)) := by
+        rw [Fin.sum_univ_three]
+        simp only [hpF1BoundGen, hpF2BoundGen, ↓reduceIte, if_neg (by decide : (1 : Fin 3) ≠ 0),
+          if_neg (by decide : (1 : Fin 3) ≠ 2), if_neg (by decide : (0 : Fin 3) ≠ 1),
+          if_neg (by decide : (2 : Fin 3) ≠ 1)]
+        rw [h10, h12]
+        dsimp only [x0, x1, x2]
+        ring
+      have hF21 : ∑ a : Fin 3, hpF1BoundGen r0 m 2 a * hpF2BoundGen r1 m 1 a =
+          (hpOffdiagC r0 + hpDiagUb r0 * hpRatioC r1) * x1 +
+            (hpOffdiagC r0 * hpRatioC r1 / 2) * (x1 * x0) := by
+        rw [Fin.sum_univ_three]
+        simp only [hpF1BoundGen, hpF2BoundGen, ↓reduceIte,
+          if_neg (by decide : (2 : Fin 3) ≠ 0), if_neg (by decide : (2 : Fin 3) ≠ 1),
+          if_neg (by decide : (0 : Fin 3) ≠ 1)]
+        rw [h20, h21, h10, h12]
+        dsimp only [x0, x1]
+        ring
+      have hF11_le : ∑ a : Fin 3, hpF1BoundGen r0 m 1 a * hpF2BoundGen r1 m 1 a ≤
+          hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (1 / 4 : ℝ) := by
+        rw [hF11]
+        exact add_le_add le_rfl (mul_le_mul_of_nonneg_left hx1_02 hc12_nn)
+      have hF21_le : ∑ a : Fin 3, hpF1BoundGen r0 m 2 a * hpF2BoundGen r1 m 1 a ≤
+          (hpOffdiagC r0 + hpDiagUb r0 * hpRatioC r1) * (1 / 2 : ℝ) +
+            (hpOffdiagC r0 * hpRatioC r1 / 2) * (1 / 4 : ℝ) := by
+        rw [hF21]
+        exact add_le_add (mul_le_mul_of_nonneg_left hx1_le hc1_c2_sum)
+          (mul_le_mul_of_nonneg_left hx10_prod (by positivity))
+      have hF21_0 : 0 ≤ ∑ a : Fin 3, hpF1BoundGen r0 m 2 a * hpF2BoundGen r1 m 1 a :=
+        Finset.sum_nonneg fun a _ =>
+          mul_nonneg (hpF1BoundGen_nonneg hr0 _ _ _) (hpF2BoundGen_nonneg hr1 hr1_lb _ _ _)
+      have hM_val1 : M 1 = S := by simp [M, hSM1]
+      have hM_val2 : M 2 = M2 := by simp [M]
+      rw [hLHS, hM_val1, hM_val2] at hmcb
+      have hbr : S + (r1 / (r0 - r1)) *
+          (S * ∑ a, hpF1BoundGen r0 m 1 a * hpF2BoundGen r1 m 1 a +
+            M2 * ∑ a, hpF1BoundGen r0 m 2 a * hpF2BoundGen r1 m 1 a) ≤ K_op * S := by
+        calc
+          S + (r1 / (r0 - r1)) *
+              (S * ∑ a, hpF1BoundGen r0 m 1 a * hpF2BoundGen r1 m 1 a +
+                M2 * ∑ a, hpF1BoundGen r0 m 2 a * hpF2BoundGen r1 m 1 a)
+            ≤ S + (r1 / (r0 - r1)) *
+                (S * (hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (1 / 4 : ℝ)) +
+                  (w_opt * S) * ((hpOffdiagC r0 + hpDiagUb r0 * hpRatioC r1) * (1 / 2 : ℝ) +
+                    (hpOffdiagC r0 * hpRatioC r1 / 2) * (1 / 4 : ℝ))) := by
+              refine add_le_add le_rfl (mul_le_mul_of_nonneg_left (add_le_add
+                (mul_le_mul_of_nonneg_left hF11_le hSp.le)
+                (mul_le_mul hM2_le_S hF21_le hF21_0 (by positivity))) hr_nn)
+          _ = (1 + (r1 / (r0 - r1)) *
+              ((hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (1 / 4 : ℝ)) +
+                w_opt * ((hpOffdiagC r0 + hpDiagUb r0 * hpRatioC r1) * (1 / 2 : ℝ) +
+                  (hpOffdiagC r0 * hpRatioC r1 / 2) * (1 / 4 : ℝ)))) * S := by ring
+          _ ≤ K_op * S := mul_le_mul_of_nonneg_right hK1 hSp.le
+      have hle_mul : ‖μ‖ * S ≤ (K_op * δ) * S := by
+        calc
+          ‖μ‖ * S ≤ δ * (S + (r1 / (r0 - r1)) * _) := hmcb
+          _ ≤ δ * (K_op * S) := mul_le_mul_of_nonneg_left hbr hδ
+          _ = (K_op * δ) * S := by ring
+      exact le_of_mul_le_mul_right hle_mul hSp
+    · have hSM2 : S = w_opt⁻¹ * M2 := max_eq_right hS2
+      have hM2_eq : M2 = w_opt * S := by
+        rw [hSM2]
+        field_simp [hw_pos.ne']
+      have hmcb := master_contour_weighted_bound_gen m hm hr1 hr1_lb hr10 A B hA hB hA0 Φ hΦ0
+        hδ hΦ_dc_sum hΦ_bd' hcong_sum M hM0 hM_bd (by decide : (2 : Fin 3) ≠ 0) hw2_sph
+      have hLHS : ‖(B 2).eval w2 / (hermiteM m 2 2).eval w2‖ = w_opt * (‖μ‖ * S) := by
+        rw [hBw 2 (by decide), Polynomial.eval_smul, smul_eq_mul, mul_div_assoc, norm_mul]
+        change ‖μ‖ * M2 = w_opt * (‖μ‖ * S)
+        rw [hM2_eq]; ring
+      rw [herase2, Finset.sum_pair (by decide : (1 : Fin 3) ≠ 2)] at hmcb
+      have hF12 : ∑ a : Fin 3, hpF1BoundGen r0 m 1 a * hpF2BoundGen r1 m 2 a =
+          (hpDiagUb r0 * hpRatioC r1 + hpOffdiagC r0) * x2 +
+            (hpOffdiagC r0 * hpRatioC r1 / 2) * (x2 * x0) := by
+        rw [Fin.sum_univ_three]
+        simp only [hpF1BoundGen, hpF2BoundGen, ↓reduceIte,
+          if_neg (by decide : (1 : Fin 3) ≠ 0), if_neg (by decide : (1 : Fin 3) ≠ 2),
+          if_neg (by decide : (0 : Fin 3) ≠ 2)]
+        rw [h10, h12, h20, h21]
+        dsimp only [x0, x2]
+        ring
+      have hF22 : ∑ a : Fin 3, hpF1BoundGen r0 m 2 a * hpF2BoundGen r1 m 2 a =
+          hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (x2 * (x0 / 4 + x1)) := by
+        rw [Fin.sum_univ_three]
+        simp only [hpF1BoundGen, hpF2BoundGen, ↓reduceIte,
+          if_neg (by decide : (2 : Fin 3) ≠ 0), if_neg (by decide : (2 : Fin 3) ≠ 1),
+          if_neg (by decide : (0 : Fin 3) ≠ 2), if_neg (by decide : (1 : Fin 3) ≠ 2)]
+        rw [h20, h21]
+        dsimp only [x0, x1, x2]
+        ring
+      have hF12_le : ∑ a : Fin 3, hpF1BoundGen r0 m 1 a * hpF2BoundGen r1 m 2 a ≤
+          (hpDiagUb r0 * hpRatioC r1 + hpOffdiagC r0) * (1 / 3 : ℝ) +
+            (hpOffdiagC r0 * hpRatioC r1 / 2) * (1 / 4 : ℝ) := by
+        rw [hF12]
+        exact add_le_add (mul_le_mul_of_nonneg_left hx2_le hU_c2_c1)
+          (mul_le_mul_of_nonneg_left hx20_prod (by positivity))
+      have hF22_le : ∑ a : Fin 3, hpF1BoundGen r0 m 2 a * hpF2BoundGen r1 m 2 a ≤
+          hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (1 / 4 : ℝ) := by
+        rw [hF22]
+        exact add_le_add le_rfl (mul_le_mul_of_nonneg_left hx2_01 hc12_nn)
+      have hF12_0 : 0 ≤ ∑ a : Fin 3, hpF1BoundGen r0 m 1 a * hpF2BoundGen r1 m 2 a :=
+        Finset.sum_nonneg fun a _ =>
+          mul_nonneg (hpF1BoundGen_nonneg hr0 _ _ _) (hpF2BoundGen_nonneg hr1 hr1_lb _ _ _)
+      have hM_val1 : M 1 = M1 := by simp [M]
+      have hM_val2 : M 2 = w_opt * S := by simp [M, hM2_eq]
+      rw [hLHS, hM_val1, hM_val2] at hmcb
+      have hbr : w_opt * S + (r1 / (r0 - r1)) *
+          (M1 * ∑ a, hpF1BoundGen r0 m 1 a * hpF2BoundGen r1 m 2 a +
+            (w_opt * S) * ∑ a, hpF1BoundGen r0 m 2 a * hpF2BoundGen r1 m 2 a) ≤
+          w_opt * (K_op * S) := by
+        calc
+          w_opt * S + (r1 / (r0 - r1)) *
+              (M1 * ∑ a, hpF1BoundGen r0 m 1 a * hpF2BoundGen r1 m 2 a +
+                (w_opt * S) * ∑ a, hpF1BoundGen r0 m 2 a * hpF2BoundGen r1 m 2 a)
+            ≤ w_opt * S + (r1 / (r0 - r1)) *
+                (S * ((hpDiagUb r0 * hpRatioC r1 + hpOffdiagC r0) * (1 / 3 : ℝ) +
+                    (hpOffdiagC r0 * hpRatioC r1 / 2) * (1 / 4 : ℝ)) +
+                  (w_opt * S) * (hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (1 / 4 : ℝ))) := by
+              refine add_le_add le_rfl (mul_le_mul_of_nonneg_left (add_le_add
+                (mul_le_mul hM1_le_S hF12_le hF12_0 hSp.le)
+                (mul_le_mul_of_nonneg_left hF22_le (by positivity))) hr_nn)
+          _ = (w_opt + (r1 / (r0 - r1)) *
+              (((hpDiagUb r0 * hpRatioC r1 + hpOffdiagC r0) * (1 / 3 : ℝ) +
+                  (hpOffdiagC r0 * hpRatioC r1 / 2) * (1 / 4 : ℝ)) +
+                w_opt * (hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (1 / 4 : ℝ)))) * S := by ring
+          _ ≤ (w_opt * K_op) * S := mul_le_mul_of_nonneg_right hK2 hSp.le
+          _ = w_opt * (K_op * S) := by ring
+      have hle_mul : w_opt * (‖μ‖ * S) ≤ w_opt * ((K_op * δ) * S) := by
+        calc
+          w_opt * (‖μ‖ * S) ≤ δ * (w_opt * S + (r1 / (r0 - r1)) * _) := hmcb
+          _ ≤ δ * (w_opt * (K_op * S)) := mul_le_mul_of_nonneg_left hbr hδ
+          _ = w_opt * ((K_op * δ) * S) := by ring
+      have hle_S : ‖μ‖ * S ≤ (K_op * δ) * S := le_of_mul_le_mul_left hle_mul hw_pos
+      exact le_of_mul_le_mul_right hle_S hSp
+  have hgen := general_wronskian_stability_gen m hm hM (hpIndexEquiv2 m0 m1 m2)
+    (hpSystem2 m0 m1 m2 (fun z => Complex.exp z * (1 + Φ1 z))
+      (fun z => Complex.exp (2 * z) * (1 + Φ2 z)))
+    (hpSystem2 m0 m1 m2 Complex.exp (fun z => Complex.exp (2 * z)))
+    Φ hΦ0 r0 hr0p δ hδ K_op hK_nn hf_exp hf_pert hΦ_dc' hKop
+  simpa only [herase] using hgen
+
+/-- Parameterized Exterior-MMP Hermite–Padé Wronskian stability for `d_n = 1`
+(`DiffContOnCl` version on `ball 0 (r0 * (m0 + m1))`). -/
+theorem wronskian_stability_dn1_diffContOnCl_gen {m0 m1 : ℕ} (hm1 : 1 ≤ m1) (hm10 : m1 ≤ m0)
+    (r1 r0 K_op : ℝ) (hr1 : 2 < r1) (hr1_lb : (3 / 8 : ℝ) < r1 * (r1 - 2)) (hr10 : r1 < r0)
+    (hK1 : 1 + (r1 / (r0 - r1)) * (hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (1 / 4 : ℝ)) ≤
+      K_op)
+    (Φ1 : ℂ → ℂ) {δ : ℝ} (hδ : 0 ≤ δ)
+    (hΦ1_dc : DiffContOnCl ℂ Φ1 (ball 0 (r0 * ((m0 + m1 : ℕ) : ℝ))))
+    (hΦ1_bd : ∀ z ∈ sphere (0 : ℂ) (r0 * ((m0 + m1 : ℕ) : ℝ)), ‖Φ1 z‖ ≤ δ) :
+    ‖complexWronskian (m0 + m1)
+        (hpSystem1 m0 m1 (fun w => Complex.exp w * (1 + Φ1 w))) 0 /
+      complexWronskian (m0 + m1) (hpSystem1 m0 m1 Complex.exp) 0 - 1‖ ≤
+      (1 + K_op * δ) ^ m1 - 1 :=
+  (hp_stability_core_dn1_gen (hm1.trans hm10) hm1 r1 r0 K_op hr1 hr1_lb hr10 hK1
+    Φ1 hδ hΦ1_dc hΦ1_bd).2
+
+/-- Parameterized Exterior-MMP Hermite–Padé Wronskian stability for `d_n = 1`
+(`DifferentiableOn` version on `closedBall 0 (r0 * (m0 + m1))`). -/
+theorem wronskian_stability_dn1_gen {m0 m1 : ℕ} (hm1 : 1 ≤ m1) (hm10 : m1 ≤ m0)
+    (r1 r0 K_op : ℝ) (hr1 : 2 < r1) (hr1_lb : (3 / 8 : ℝ) < r1 * (r1 - 2)) (hr10 : r1 < r0)
+    (hK1 : 1 + (r1 / (r0 - r1)) * (hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (1 / 4 : ℝ)) ≤
+      K_op)
+    (Φ1 : ℂ → ℂ) {δ : ℝ} (hδ : 0 ≤ δ)
+    (hΦ1 : DifferentiableOn ℂ Φ1 (closedBall 0 (r0 * ((m0 + m1 : ℕ) : ℝ))))
+    (hΦ1_bd : ∀ z ∈ closedBall (0 : ℂ) (r0 * ((m0 + m1 : ℕ) : ℝ)), ‖Φ1 z‖ ≤ δ) :
+    ‖complexWronskian (m0 + m1)
+        (hpSystem1 m0 m1 (fun w => Complex.exp w * (1 + Φ1 w))) 0 /
+      complexWronskian (m0 + m1) (hpSystem1 m0 m1 Complex.exp) 0 - 1‖ ≤
+      (1 + K_op * δ) ^ m1 - 1 := by
+  have hr0p : 0 < r0 := by linarith
+  have hρ0 : r0 * ((m0 + m1 : ℕ) : ℝ) ≠ 0 := by positivity
+  refine wronskian_stability_dn1_diffContOnCl_gen hm1 hm10 r1 r0 K_op hr1 hr1_lb hr10 hK1 Φ1 hδ
+    ⟨hΦ1.mono ball_subset_closedBall, (closure_ball (0 : ℂ) hρ0).symm ▸ hΦ1.continuousOn⟩ ?_
+  exact fun z hz => hΦ1_bd z (sphere_subset_closedBall hz)
+
+/-- Parameterized Exterior-MMP Hermite–Padé Wronskian stability for `d_n = 2`
+(`DiffContOnCl` version on `ball 0 (r0 * (m0 + m1 + m2))`). -/
+theorem wronskian_stability_dn2_diffContOnCl_gen {m0 m1 m2 : ℕ} (hm2 : 1 ≤ m2) (hm21 : m2 ≤ m1)
+    (hm10 : m1 ≤ m0)
+    (r1 r0 w_opt K_op : ℝ) (hr1 : 2 < r1) (hr1_lb : (3 / 8 : ℝ) < r1 * (r1 - 2))
+    (hr10 : r1 < r0) (hw_pos : 0 < w_opt)
+    (hK1 : 1 + (r1 / (r0 - r1)) *
+      ((hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (1 / 4 : ℝ)) +
+        w_opt * ((hpOffdiagC r0 + hpDiagUb r0 * hpRatioC r1) * (1 / 2 : ℝ) +
+          (hpOffdiagC r0 * hpRatioC r1 / 2) * (1 / 4 : ℝ))) ≤ K_op)
+    (hK2 : w_opt + (r1 / (r0 - r1)) *
+      (((hpDiagUb r0 * hpRatioC r1 + hpOffdiagC r0) * (1 / 3 : ℝ) +
+          (hpOffdiagC r0 * hpRatioC r1 / 2) * (1 / 4 : ℝ)) +
+        w_opt * (hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (1 / 4 : ℝ))) ≤ w_opt * K_op)
+    (Φ1 Φ2 : ℂ → ℂ) {δ : ℝ} (hδ : 0 ≤ δ)
+    (hΦ1_dc : DiffContOnCl ℂ Φ1 (ball 0 (r0 * ((m0 + m1 + m2 : ℕ) : ℝ))))
+    (hΦ2_dc : DiffContOnCl ℂ Φ2 (ball 0 (r0 * ((m0 + m1 + m2 : ℕ) : ℝ))))
+    (hΦ1_bd : ∀ z ∈ sphere (0 : ℂ) (r0 * ((m0 + m1 + m2 : ℕ) : ℝ)), ‖Φ1 z‖ ≤ δ)
+    (hΦ2_bd : ∀ z ∈ sphere (0 : ℂ) (r0 * ((m0 + m1 + m2 : ℕ) : ℝ)), ‖Φ2 z‖ ≤ δ) :
+    ‖complexWronskian (m0 + m1 + m2)
+        (hpSystem2 m0 m1 m2 (fun w => Complex.exp w * (1 + Φ1 w))
+          (fun w => Complex.exp (2 * w) * (1 + Φ2 w))) 0 /
+      complexWronskian (m0 + m1 + m2)
+        (hpSystem2 m0 m1 m2 Complex.exp (fun w => Complex.exp (2 * w))) 0 - 1‖ ≤
+      (1 + K_op * δ) ^ (m1 + m2) - 1 :=
+  (hp_stability_core_dn2_gen hm2 hm21 hm10 r1 r0 w_opt K_op hr1 hr1_lb hr10 hw_pos hK1 hK2
+    Φ1 Φ2 hδ hΦ1_dc hΦ2_dc hΦ1_bd hΦ2_bd).2
+
+/-- Parameterized Exterior-MMP Hermite–Padé Wronskian stability for `d_n = 2`
+(`DifferentiableOn` version on `closedBall 0 (r0 * (m0 + m1 + m2))`). -/
+theorem wronskian_stability_dn2_gen {m0 m1 m2 : ℕ} (hm2 : 1 ≤ m2) (hm21 : m2 ≤ m1)
+    (hm10 : m1 ≤ m0)
+    (r1 r0 w_opt K_op : ℝ) (hr1 : 2 < r1) (hr1_lb : (3 / 8 : ℝ) < r1 * (r1 - 2))
+    (hr10 : r1 < r0) (hw_pos : 0 < w_opt)
+    (hK1 : 1 + (r1 / (r0 - r1)) *
+      ((hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (1 / 4 : ℝ)) +
+        w_opt * ((hpOffdiagC r0 + hpDiagUb r0 * hpRatioC r1) * (1 / 2 : ℝ) +
+          (hpOffdiagC r0 * hpRatioC r1 / 2) * (1 / 4 : ℝ))) ≤ K_op)
+    (hK2 : w_opt + (r1 / (r0 - r1)) *
+      (((hpDiagUb r0 * hpRatioC r1 + hpOffdiagC r0) * (1 / 3 : ℝ) +
+          (hpOffdiagC r0 * hpRatioC r1 / 2) * (1 / 4 : ℝ)) +
+        w_opt * (hpDiagUb r0 + hpOffdiagC r0 * hpRatioC r1 * (1 / 4 : ℝ))) ≤ w_opt * K_op)
+    (Φ1 Φ2 : ℂ → ℂ) {δ : ℝ} (hδ : 0 ≤ δ)
+    (hΦ1 : DifferentiableOn ℂ Φ1 (closedBall 0 (r0 * ((m0 + m1 + m2 : ℕ) : ℝ))))
+    (hΦ2 : DifferentiableOn ℂ Φ2 (closedBall 0 (r0 * ((m0 + m1 + m2 : ℕ) : ℝ))))
+    (hΦ1_bd : ∀ z ∈ closedBall (0 : ℂ) (r0 * ((m0 + m1 + m2 : ℕ) : ℝ)), ‖Φ1 z‖ ≤ δ)
+    (hΦ2_bd : ∀ z ∈ closedBall (0 : ℂ) (r0 * ((m0 + m1 + m2 : ℕ) : ℝ)), ‖Φ2 z‖ ≤ δ) :
+    ‖complexWronskian (m0 + m1 + m2)
+        (hpSystem2 m0 m1 m2 (fun w => Complex.exp w * (1 + Φ1 w))
+          (fun w => Complex.exp (2 * w) * (1 + Φ2 w))) 0 /
+      complexWronskian (m0 + m1 + m2)
+        (hpSystem2 m0 m1 m2 Complex.exp (fun w => Complex.exp (2 * w))) 0 - 1‖ ≤
+      (1 + K_op * δ) ^ (m1 + m2) - 1 := by
+  have hr0p : 0 < r0 := by linarith
+  have hρ0 : r0 * ((m0 + m1 + m2 : ℕ) : ℝ) ≠ 0 := by positivity
+  refine wronskian_stability_dn2_diffContOnCl_gen hm2 hm21 hm10 r1 r0 w_opt K_op hr1 hr1_lb hr10
+    hw_pos hK1 hK2 Φ1 Φ2 hδ
+    ⟨hΦ1.mono ball_subset_closedBall, (closure_ball (0 : ℂ) hρ0).symm ▸ hΦ1.continuousOn⟩
+    ⟨hΦ2.mono ball_subset_closedBall, (closure_ball (0 : ℂ) hρ0).symm ▸ hΦ2.continuousOn⟩
+    (fun z hz => hΦ1_bd z (sphere_subset_closedBall hz))
+    (fun z hz => hΦ2_bd z (sphere_subset_closedBall hz))
+
 end SingmastersConjecture.Outer.SqrtLogBound
