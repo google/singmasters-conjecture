@@ -1,62 +1,122 @@
 # Singmaster's Conjecture in Lean 4
 
-Formal Lean 4 (Mathlib) investigation of Singmaster's conjecture — whether the
-multiplicity $$N(t) = \#\{(n, m) \in \mathbb{N}^2 : \binom{n}{m} = t\}$$ is
-uniformly bounded for $$t \ge 2$$ — building unconditionally on the interior
-theorem of Matomäki–Radziwiłł–Shao–Tao–Teräväinen (MRSTT 2022,
-arXiv:2106.03335).
+> [!IMPORTANT]
+> **Full Singmaster's Conjecture Is Not Proven — Ongoing Project**
+>
+> This repository does **not** prove the full Singmaster's conjecture
+> ($`N(t) = O(1)`$ uniformly for $`t \ge 2`$). Singmaster's conjecture remains
+> **open**, and this is an ongoing research and Lean 4 formalization effort
+> investigating the remaining **outer-triangle** regime beyond the
+> Matomäki–Radziwiłł–Shao–Tao–Teräväinen (MRSTT 2022) interior theorem. No
+> `sorry` or custom axioms are used anywhere: unformalized hypotheses (such as
+> `MatveevRealLinearFormBound` in the `(4, 5)` classification or the H1/H2/H8
+> conditional reductions) are passed explicitly as `Prop` arguments.
+
+Formal Lean 4 (Mathlib) and computational investigation of Singmaster's
+conjecture — whether the multiplicity
+$`N(t) = \#\{(n, m) \in \mathbb{N}^2 : \binom{n}{m} = t\}`$ is uniformly
+bounded for $`t \ge 2`$ — building unconditionally on a baseline formalization of
+Matomäki–Radziwiłł–Shao–Tao–Teräväinen (MRSTT 2022, arXiv:2106.03335, *Quart. J.
+Math.* 73(3), 1137–1177).
 
 ## Status Overview
 
-*   **Unconditional Interior Bound (Baseline)**:
-    [Statements.lean](SingmastersConjecture/Statements.lean) and
-    [MainTheorem.lean](SingmastersConjecture/MainTheorem.lean) prove `MRSTT`,
-    `Theorem1_3_interior`, `Theorem1_3_smaller`, and `Theorem1_3`
-    unconditionally from Mathlib. For every $$\varepsilon \in (0, 1)$$ and
-    $$t \ge T_0(\varepsilon)$$, there are at most 2 left-half interior solutions
-    with $$m \ge \exp((\log n)^{2/3 + \varepsilon})$$, reducing Singmaster's
-    conjecture to the outer triangle via $$N(t) \le 6 + 2\,O_\varepsilon(t)$$.
+### Novel Proofs and Verifications
+
+Beyond the baseline MRSTT interior theorem, this project proves and verifies the
+following original Lean 4 theorems, structural refutations, and computational
+certifications (all checked at compile time by
+[AxiomAudit.lean](SingmastersConjecture/AxiomAudit.lean) across **176**
+`keyTheorems` and every module constant strictly within
+`{propext, Classical.choice, Quot.sound}`, with zero `sorry` and zero
+`native_decide`):
 
 *   **Strongest Unconditional Global Bound Verified in Lean 4**:
     [StrongGlobalBound.lean](SingmastersConjecture/Outer/StrongGlobalBound.lean)
     and
     [ComplexCurve.lean](SingmastersConjecture/Outer/StrongGlobalBound/ComplexCurve.lean)
-    prove unconditionally from Mathlib + `mrstt` that
+    prove unconditionally from Mathlib + `mrstt` (via holomorphic Picard
+    continuation of `Analytic.curve t`, Cauchy estimates, and two-stage
+    Vandermonde/factorial divided-difference counting) that
 
-    $$N(t) = O\!\left(\frac{\log t \, (\log\log\log t)^2}{(\log\log t)^3}\right)$$
+    $$N(t) = O\\!\\left(\frac{\log t \\, (\log\log\log t)^2}{(\log\log t)^3}\right)$$
 
-    (with explicit witness `C = 25000`, `T ≥ 16`), doubling MRSTT's global
-    exponent from `3/2` to `3` and strictly beating Kane (2004).
+    (`multiplicity_le_strong_global_bound`, explicit witness `C = 25000`,
+    `T ≥ 16`), strictly doubling MRSTT's global exponent from `3/2` to `3` and
+    strictly beating Kane (2004).
 
-*   **Pure-Kernel Small-Range Certification**:
+*   **Pure-Kernel Small-Range Certification** ($`2 \le t < 10^{15}`$):
     [SmallRangeCert.lean](SingmastersConjecture/Outer/SmallRangeCert.lean)
-    certifies inside the pure Lean 4 kernel (zero `native_decide`, zero
-    `set_option`, zero custom axioms) that for all `2 ≤ t < 10^15`, `N(t) ≤ 8`
-    and `N(t) = 8 ↔ t = 3003` (and `N(t) ≤ 6` when `t ≠ 3003`).
+    certifies inside the pure Lean 4 kernel (`small_range_singmaster_cert`,
+    `17,511` candidate rows, zero `native_decide`, zero `set_option`, zero custom
+    axioms) that for all $`2 \le t < 10^{15}`$, $`N(t) \le 8`$,
+    $`N(t) = 8 \iff t = 3003`$, and $`N(t) \le 6`$ when $`t \neq 3003`$.
 
-*   **Classification of `(4, 5)` Pascal's Triangle Collisions (Conditional on
-    Matveev 2000)**:
+*   **Classification of `(4, 5)` Pascal's Triangle Collisions** (conditional on
+    Matveev 2000):
     [Main.lean](SingmastersConjecture/FourFive/Main.lean) proves
     `no_four_five_collision_of_matveev`: assuming Matveev's lower bound for
     real linear forms in logarithms
     ([MatveevRealLinearFormBound](SingmastersConjecture/FourFive/Matveev.lean),
     Matveev 2000 — passed explicitly as a `Prop` hypothesis, never an `axiom`),
-    the only solutions to $$\binom{n}{4} = \binom{k}{5}$$ with $$n \ge 4$$ and
-    $$k \ge 5$$ are $$(4, 5)$$ and $$(9, 9)$$. All six proof pillars (quintic
+    the only solutions to $`\binom{n}{4} = \binom{k}{5}`$ with $`n \ge 4`$ and
+    $`k \ge 5`$ are $`(4, 5)`$ and $`(9, 9)`$. All six proof pillars (quintic
     number field PID & unit saturation, exact square factorization,
     Baker–Matveev height bound, Jacobian Mordell–Weil basis, Kummer coordinate
     bound & mod-2 parity, and refined Mordell–Weil sieve) are verified inside
-    the pure Lean 4 kernel with only `{propext, Classical.choice, Quot.sound}`.
+    the pure Lean 4 kernel within `{propext, Classical.choice, Quot.sound}`.
     Proving `MatveevRealLinearFormBound` unconditionally from Mathlib is left as
     future work.
 
-*   **Full H1–H9 Outer-Triangle Investigation**: Singmaster's conjecture
-    (`N(t) = O(1)`) remains **open**, blocked in **Zone C**
-    ($$2 \le m \lesssim \sqrt{\log t}$$, $$n \gtrsim e^m$$) where CRT
-    periodicity, analytic curvature/interpolation-determinant blow-up, and
-    degree/genus non-uniformity converge. See [Outer-Triangle Investigation (R1
-    and H1–H9)](docs/outer_triangle_investigation.md) and the [Next
-    Investigation Guide](docs/next_investigation.md).
+*   **Parameterized MRSTT Extension & Structural Polylog Refutation**:
+    [Parametric.lean](SingmastersConjecture/Outer/Parametric.lean) proves
+    `exists_good_continuous_scale` (showing continuous `ScaleSelection` survives
+    for all $`\beta \in (0, 1)`$ and polylog widths $`W = c \log L`$) together
+    with parameterized unconditional/conditional MRSTT chains, while
+    pinpointing `DistanceBound` and `Covariance` as the structural obstructions
+    blocking literal polylog extensions inside MRSTT.
+
+*   **Outer-Triangle Structural Theorems, Refutations & Density Bounds**:
+    Across `SingmastersConjecture/Outer/`, the project formally verifies exact
+    pure-kernel multiplicities for all 7 sporadic collisions (`N 3003 = 8`),
+    infinite Lind–Singmaster families (`six_le_multiplicity_lindSingmaster`),
+    genus-2 reductions for `(4, 5)`, `(2, 10)`, and `(4, 10)`, conditional
+    outer-uniqueness / height reductions paired with **provable refutations** of
+    stronger conjectures (`not_outerUniquenessAt_of_ge_one_third`,
+    `not_sharpOuterUniquenessAt_of_ge_nineteen_hundredths`, and refutation of
+    `UniformCollisionHeightBound δ` for $`\delta \ge 1/2`$), smooth-block
+    rigidity and exception-free large-prime certificates
+    ([SmoothBlock.lean](SingmastersConjecture/Outer/SmoothBlock.lean)),
+    statistical density bounds ($`O(X^{1/14+\varepsilon})`$ /
+    $`O(X^{1/35+\varepsilon})`$ tail bounds and `PairwiseFiniteness`
+    reductions in [Density.lean](SingmastersConjecture/Outer/Density.lean)), and
+    the falling-factorial Runge rigidity contrast
+    ([FallingFactorial.lean](SingmastersConjecture/Outer/FallingFactorial.lean)).
+
+*   **Exhaustive C++/GMP Search & Zone C Obstruction Map (H1–H9)**:
+    Audited C++17/OpenMP/GMP searches verify zero new sporadic collisions up to
+    $`10^{68}`$ (with Pass H9 $`b \ge 9`$ reaching $`10^{72}`$), alongside
+    proofs of a genus-2 rational-point quotient $`Q_{3,5}`$ for `(3, 5)` and a
+    3-tier Runge dichotomy for falling factorials. See [Outer-Triangle
+    Investigation (R1 and H1–H9)](docs/outer_triangle_investigation.md) and the
+    [Next Investigation Guide](docs/next_investigation.md).
+
+### Baseline Foundation & Open Frontier
+
+*   **Unconditional Interior Bound (Baseline)**:
+    [Statements.lean](SingmastersConjecture/Statements.lean) and
+    [MainTheorem.lean](SingmastersConjecture/MainTheorem.lean) prove `MRSTT`,
+    `Theorem1_3_interior`, `Theorem1_3_smaller`, and `Theorem1_3`
+    unconditionally from Mathlib. For every $`\varepsilon \in (0, 1)`$ and
+    $`t \ge T_0(\varepsilon)`$, there are at most 2 left-half interior solutions
+    with $`m \ge \exp((\log n)^{2/3 + \varepsilon})`$, reducing Singmaster's
+    conjecture to the outer triangle via $`N(t) \le 6 + 2\,O_\varepsilon(t)`$.
+
+*   **Open Zone C Frontier**: Singmaster's conjecture ($`N(t) = O(1)`$) remains
+    **open**, blocked in **Zone C** ($`2 \le m \lesssim \sqrt{\log t}`$,
+    $`n \gtrsim e^m`$) where CRT periodicity, analytic curvature /
+    interpolation-determinant blow-up, and degree/genus non-uniformity
+    converge.
 
 ## Documentation
 
@@ -64,11 +124,11 @@ arXiv:2106.03335).
     H1–H9)](docs/outer_triangle_investigation.md): Full verified mathematical
     proofs, Zone C triple obstruction analysis, H1–H9 rubric evaluations,
     literature and dead-end audits (`abc`, Baker/Matveev, Runge), computational
-    verification summaries (to $$10^{68}$$), and a self-contained Python
+    verification summaries (to $`10^{68}`$), and a self-contained Python
     verification suite.
 *   [Next Investigation Guide](docs/next_investigation.md): Concrete
     continuation tracks for Lean 4 formalization (Zone E Bombieri–Pila toward
-    $$(\log t)^{1/2+o(1)}$$, Kane 2007's single $$\log_3 t$$ sharpening, class-I
+    $`(\log t)^{1/2+o(1)}`$, Kane 2007's single $`\log_3 t`$ sharpening, class-I
     genus-2 pairs `(4, 5)` and `(2, 10)`, effective CCDN density), Zone C open
     problems, a dead-end checklist so failed approaches are not repeated, and
     Lean 4 package engineering rules.
@@ -143,5 +203,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for contributor guidelines.
 
 This is not an officially supported Google product. This project is not eligible
 for the [Google Open Source Software Vulnerability Rewards Program](https://bughunters.google.com/open-source-security).
-This project is not intended for active development. Issues and contributions
-are handled on a best effort basis.
+This is an ongoing research project; issues and contributions are handled on a
+best effort basis.
