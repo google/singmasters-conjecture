@@ -1,0 +1,16 @@
+# Lean / Lake build outputs and caches
+.lake/
+build/
+*.olean
+*.olean.private
+*.olean.server
+*.ilean
+*.ir
+*.c
+*.o
+*.trace
+
+# OS / editor artifacts
+.DS_Store
+*~
+*.swp
