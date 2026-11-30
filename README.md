@@ -1,1 +1,147 @@
-# singmasters-conjecture
+# Singmaster's Conjecture in Lean 4
+
+Formal Lean 4 (Mathlib) investigation of Singmaster's conjecture — whether the
+multiplicity $$N(t) = \#\{(n, m) \in \mathbb{N}^2 : \binom{n}{m} = t\}$$ is
+uniformly bounded for $$t \ge 2$$ — building unconditionally on the interior
+theorem of Matomäki–Radziwiłł–Shao–Tao–Teräväinen (MRSTT 2022,
+arXiv:2106.03335).
+
+## Status Overview
+
+*   **Unconditional Interior Bound (Baseline)**:
+    [Statements.lean](SingmastersConjecture/Statements.lean) and
+    [MainTheorem.lean](SingmastersConjecture/MainTheorem.lean) prove `MRSTT`,
+    `Theorem1_3_interior`, `Theorem1_3_smaller`, and `Theorem1_3`
+    unconditionally from Mathlib. For every $$\varepsilon \in (0, 1)$$ and
+    $$t \ge T_0(\varepsilon)$$, there are at most 2 left-half interior solutions
+    with $$m \ge \exp((\log n)^{2/3 + \varepsilon})$$, reducing Singmaster's
+    conjecture to the outer triangle via $$N(t) \le 6 + 2\,O_\varepsilon(t)$$.
+
+*   **Strongest Unconditional Global Bound Verified in Lean 4**:
+    [StrongGlobalBound.lean](SingmastersConjecture/Outer/StrongGlobalBound.lean)
+    and
+    [ComplexCurve.lean](SingmastersConjecture/Outer/StrongGlobalBound/ComplexCurve.lean)
+    prove unconditionally from Mathlib + `mrstt` that
+
+    $$N(t) = O\!\left(\frac{\log t \, (\log\log\log t)^2}{(\log\log t)^3}\right)$$
+
+    (with explicit witness `C = 25000`, `T ≥ 16`), doubling MRSTT's global
+    exponent from `3/2` to `3` and strictly beating Kane (2004).
+
+*   **Pure-Kernel Small-Range Certification**:
+    [SmallRangeCert.lean](SingmastersConjecture/Outer/SmallRangeCert.lean)
+    certifies inside the pure Lean 4 kernel (zero `native_decide`, zero
+    `set_option`, zero custom axioms) that for all `2 ≤ t < 10^15`, `N(t) ≤ 8`
+    and `N(t) = 8 ↔ t = 3003` (and `N(t) ≤ 6` when `t ≠ 3003`).
+
+*   **Classification of `(4, 5)` Pascal's Triangle Collisions (Conditional on
+    Matveev 2000)**:
+    [Main.lean](SingmastersConjecture/FourFive/Main.lean) proves
+    `no_four_five_collision_of_matveev`: assuming Matveev's lower bound for
+    real linear forms in logarithms
+    ([MatveevRealLinearFormBound](SingmastersConjecture/FourFive/Matveev.lean),
+    Matveev 2000 — passed explicitly as a `Prop` hypothesis, never an `axiom`),
+    the only solutions to $$\binom{n}{4} = \binom{k}{5}$$ with $$n \ge 4$$ and
+    $$k \ge 5$$ are $$(4, 5)$$ and $$(9, 9)$$. All six proof pillars (quintic
+    number field PID & unit saturation, exact square factorization,
+    Baker–Matveev height bound, Jacobian Mordell–Weil basis, Kummer coordinate
+    bound & mod-2 parity, and refined Mordell–Weil sieve) are verified inside
+    the pure Lean 4 kernel with only `{propext, Classical.choice, Quot.sound}`.
+    Proving `MatveevRealLinearFormBound` unconditionally from Mathlib is left as
+    future work.
+
+*   **Full H1–H9 Outer-Triangle Investigation**: Singmaster's conjecture
+    (`N(t) = O(1)`) remains **open**, blocked in **Zone C**
+    ($$2 \le m \lesssim \sqrt{\log t}$$, $$n \gtrsim e^m$$) where CRT
+    periodicity, analytic curvature/interpolation-determinant blow-up, and
+    degree/genus non-uniformity converge. See [Outer-Triangle Investigation (R1
+    and H1–H9)](docs/outer_triangle_investigation.md) and the [Next
+    Investigation Guide](docs/next_investigation.md).
+
+## Documentation
+
+*   [Outer-Triangle Investigation (R1 and
+    H1–H9)](docs/outer_triangle_investigation.md): Full verified mathematical
+    proofs, Zone C triple obstruction analysis, H1–H9 rubric evaluations,
+    literature and dead-end audits (`abc`, Baker/Matveev, Runge), computational
+    verification summaries (to $$10^{68}$$), and a self-contained Python
+    verification suite.
+*   [Next Investigation Guide](docs/next_investigation.md): Concrete
+    continuation tracks for Lean 4 formalization (Zone E Bombieri–Pila toward
+    $$(\log t)^{1/2+o(1)}$$, Kane 2007's single $$\log_3 t$$ sharpening, class-I
+    genus-2 pairs `(4, 5)` and `(2, 10)`, effective CCDN density), Zone C open
+    problems, a dead-end checklist so failed approaches are not repeated, and
+    Lean 4 package engineering rules.
+
+## Package Layout
+
+### Baseline Interior Modules (21 Mathematical Modules)
+
+*   `SingmastersConjecture/Statements.lean`, `PascalsTriangle.lean`,
+    `MainTheorem.lean`
+*   `SingmastersConjecture/Analytic/{ImplicitCurve,KaneEstimate,LogFactorial}.lean`
+*   `SingmastersConjecture/Distance/{Covariance,DistanceBound,SawtoothFourier,ScaleSelection}.lean`
+*   `SingmastersConjecture/Equidistribution/{Equidistribution,Fourier2D,IntegerExpSum,OscillatoryIntegral,Vaughan,WeylBound}.lean`
+*   `SingmastersConjecture/Prerequisites/{PerronFormula,StrongPNT,VinogradovExpSumProof,VinogradovMVT,ZetaBounds}.lean`
+
+### Outer-Triangle Extension Modules (11 Modules under `SingmastersConjecture/Outer/`)
+
+| Module                                      | Hypotheses  | Lines | Key Verified Results                                                                                                                                                                                                                                                       |
+| :------------------------------------------ | :---------- | :---- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Outer/Basic.lean`                          | Foundation  | 468   | Canonical `multiplicity` (`N`), `leftHalfSet`, `outerLeftSet`, `outerLeftCount`, symmetry bound, and `multiplicity_le_six_add_two_mul_outer` from `mrstt` and `theorem1_3_interior`.                                                                                       |
+| `Outer/OuterUniqueness.lean`                | H1, H2, H8  | 440   | `OuterUniquenessAt`, `SharpOuterUniquenessAt`, conditional `N t ≤ 8` eventually, `(H2a ∧ H2b) → Strong Singmaster`, and `UniformCollisionHeightBound` reduction (`0 < δ < 1/2`).                                                                                           |
+| `Outer/Families.lean`                       | H1, H2      | 802   | Lind–Singmaster infinite family (`6 ≤ N (lindSingmaster i)`), refutations of `OuterUniquenessAt` for `ε ≥ 1/3` and sharp form for `ε ≥ 19/100`, pure-kernel `N t` for all 7 sporadics (`N 3003 = 8`), and genus-2 algebraic reductions for `(4, 5)`, `(2, 10)`, `(4, 10)`. |
+| `Outer/SmoothBlock.lean`                    | H3          | 760   | Smooth-block Lemmas (i)–(iii), exact large-prime certificate (`choose p (m₁ + 1) > t`) + `3003` counterexample to `p > n^(m/(m+1))`, and rough-part coprime-array factorization.                                                                                           |
+| `Outer/FallingFactorial.lean`               | H9          | 420   | `descMultiplicity` (excluding trivial `m = 1`, `m = n`), finiteness, `m!`-free smooth-block rigidity, and 2-line Runge theorem `(n)_2 = (m)_4 → m ≤ 3`.                                                                                                                   |
+| `Outer/GlobalBound.lean`                    | H5 (direct) | 342   | Direct unconditional corollary `N(t) = O(log t / (log log t)^(3/2 - δ))` from `mrstt`.                                                                                                                                                                                     |
+| `Outer/Density.lean`                        | H6          | 737   | Large-column tail bound, conditional `O(X^(1/14 + ε))` and `O(X^(1/35 + ε))` (independent of `(2, 5)`), and `PairwiseFiniteness → O(X^ε)`.                                                                                                                                 |
+| `Outer/Parametric.lean`                     | H4          | 1675  | Parameterized `VinogradovExpSumParam`, `Proposition1_12_{i,ii}_param`, `Proposition1_9_param`, `MRSTT_param`, `MRSTT_polylog`, exact recovery of `Statements.lean` at `β = 2/3, γ = 3/2`, continuous `exists_good_continuous_scale`, and conditional bounds.               |
+| `Outer/SmallRangeCert.lean`                 | H7          | 710   | Pure-kernel `small_range_singmaster_cert` for `2 ≤ t < 10^15` (plus `10^12` and `10^9` corollaries) via multiplicative recurrence + balanced binary trees, zero `native_decide`.                                                                                           |
+| `Outer/StrongGlobalBound/ComplexCurve.lean` | H5 (strong) | 1905  | Complex Picard continuation of `Analytic.curve t` and Cauchy integral derivative bounds (`curve_iteratedDeriv_bounds`).                                                                                                                                                    |
+| `Outer/StrongGlobalBound.lean`              | H5 (strong) | 2020  | Divided-difference MVT, Vandermonde and factorial integer-point criteria, unconditional `N(t) = O(log t · (log₃ t)^2 / (log₂ t)^3)`, and Kane (2004) / `3 - δ` corollaries.                                                                                                |
+
+### `(4, 5)` Collision Modules (567 Modules under `SingmastersConjecture/FourFive/`)
+
+| Subtree / Module                           | Modules | Key Verified Results                                                                                                                                                                                             |
+| :----------------------------------------- | :------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FourFive/{Defs,Matveev,KummerFastDefs,HPolyDefs}.lean` | 4 | Shared definitions (`polyF45`, `curvePoly45`, `K45`, `ZTheta45`, `CoordRing45`, `J45`, `P1_45`..`P4_45`, `allowedCosets45`, `knownVectors45`) and the explicit Matveev (2000) hypothesis `MatveevRealLinearFormBound`. |
+| `FourFive/Quintic/*` + `Quintic.lean`      | 7       | Pillar 1 (`quintic_ring_pid_and_units`): irreducibility, `ℤ[θ] = O_K`, PID, regulator lower bound, and unit prime saturation for `K45 = ℚ(θ)`.                                                                  |
+| `FourFive/SquareFactorization.lean`        | 1       | Pillar 2 (`integral_point_exact_square_factorization`): descent `u - θ = (r - θ) β²` (`r ∈ {-2,-1,0,1,2}`) for integral points on `5Z² = u⁵ - 5u³ + 4u + 5`.                                                   |
+| `FourFive/Baker/*` + `Baker.lean`          | 22      | Pillar 3 (`baker_matveev_height_bound`): conditional on `MatveevRealLinearFormBound`, proves `log u ≤ 10^120` via Remak/Hecke regulator bounds and HKZ unit reduction.                                          |
+| `FourFive/Jacobian/*` + `Jacobian.lean`    | 94      | Pillar 4 (`jacobian_mw_basis`): Mumford representation, exact 2-descent, Kummer map & height bounds, 3-saturation, and `J45(ℚ) ≅ ℤ⁴` with basis `P1_45..P4_45`.                                                 |
+| `FourFive/CoordBound/*` + `CoordBound.lean`| 21      | Pillar 5 (`integral_point_coord_bound_and_parity`): Tate canonical height quadratic form, Kummer quartic/biquadratic law, mod-2 cosets (`allowedCosets45`), and `‖m‖² ≤ 10^122`.                                |
+| `FourFive/Sieve/*` + `Sieve.lean`          | 416     | Pillar 6 (`refined_mw_sieve_exclusion`): good reduction, Cantor arithmetic soundness, combinator soundness, Stage 1 bootstrap, Stage 2A scalar cascade, Stage 2B deep congruences, and shortest-vector lattice bound. |
+| `FourFive/{RootReduction,Main}.lean`       | 2       | Final assembly (`no_four_five_collision_of_pillars`, `no_four_five_collision_of_matveev`): `C(n, 4) = C(k, 5)` (`n ≥ 4, k ≥ 5`) implies `(4, 5)` or `(9, 9)`, conditional on `MatveevRealLinearFormBound`.       |
+
+### Integration and Axiom Gate
+
+*   [SingmastersConjecture.lean](SingmastersConjecture.lean) re-exports all
+    baseline, `Outer.*`, and `FourFive.*` modules.
+*   [AxiomAudit.lean](SingmastersConjecture/AxiomAudit.lean) gates **176**
+    `keyTheorems` plus a full module-prefix environment sweep via
+    `Lean.collectAxioms`, allowing only `{propext, Classical.choice, Quot.sound}`.
+
+## Build and Axiom Audit
+
+Run all commands from the repository root with Lean 4 (`elan` / `lake`):
+
+```shell
+lake exe cache get
+lake build
+```
+
+> NOTE: `lakefile.toml` sets `warningAsError = true` and
+> `weak.linter.mathlibStandardSet = true`, and `AxiomAudit.lean` forbids
+> `sorryAx`, `Lean.ofReduceBool` (`native_decide`), `Lean.trustCompiler`, custom
+> axioms, `@[extern]`, and `@[implemented_by]`. Building `SingmastersConjecture`
+> executes the compile-time axiom sweep automatically.
+
+## License and Disclaimers
+
+Licensed under the Apache License, Version 2.0 (see [LICENSE](LICENSE)).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for contributor guidelines.
+
+This is not an officially supported Google product. This project is not eligible
+for the [Google Open Source Software Vulnerability Rewards Program](https://bughunters.google.com/open-source-security).
+This project is not intended for active development. Issues and contributions
+are handled on a best effort basis.

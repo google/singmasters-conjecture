@@ -1,0 +1,54 @@
+/-
+Copyright 2026 Google LLC
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    https://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-/
+module
+
+public import Mathlib
+
+/-!
+# Shared Coprime Degree-2 Kummer Definitions (Pillar 5)
+
+Defines `kummer45CoprimeU4` used by the coprime degree-2 biquadratic law leaves under
+`CoordBound/Kummer/CoprimeDeg2/`.
+-/
+
+@[expose] public section
+
+namespace SingmastersConjecture
+
+/-- Normalized Kummer vector of the Cantor sum (`eps = 1`) or difference (`eps = -1`) of two
+coprime degree-2 reduced Mumford divisors. -/
+def kummer45CoprimeU4 (s₁ s₂ b₁ b₀ t₁ t₂ d₁ d₀ eps : ℚ) : Fin 4 → ℚ :=
+  let al₁ : ℚ := t₁ - s₁
+  let al₀ : ℚ := s₂ - t₂
+  let R : ℚ := al₁ ^ 2 * s₂ + al₁ * al₀ * s₁ + al₀ ^ 2
+  let p₁ : ℚ := al₁ * b₀ - al₀ * b₁
+  let p₀ : ℚ := -al₁ * s₂ * b₁ - (al₀ + al₁ * s₁) * b₀
+  let q₁ : ℚ := -al₁ * d₀ + al₀ * d₁
+  let q₀ : ℚ := al₁ * t₂ * d₁ + (al₀ + al₁ * t₁) * d₀
+  let A₃ : ℚ := -(s₁ + t₁)
+  let A₂ : ℚ := s₂ + t₂ + s₁ * t₁
+  let C₃ : ℚ := p₁ + eps * q₁
+  let C₂ : ℚ := (p₀ - t₁ * p₁) + eps * (q₀ - s₁ * q₁)
+  let C₁ : ℚ := (t₂ * p₁ - t₁ * p₀) + eps * (s₂ * q₁ - s₁ * q₀)
+  let W : ℚ := A₂ * C₃ ^ 2 - A₃ * C₂ * C₃ - C₁ * C₃ + C₂ ^ 2
+  let Q4 : ℚ := A₂ * A₃ * C₃ ^ 2 - 4 * A₂ * C₂ * C₃ + 5 * A₂ * R ^ 2 +
+      A₃ * C₂ ^ 2 + 5 * A₃ * C₃ ^ 2 + 2 * C₁ * C₂ - 10 * C₂ * C₃ + 25 * R ^ 2
+  ![C₃ ^ 2,
+    A₃ * C₃ ^ 2 - 2 * C₂ * C₃ + 5 * R ^ 2,
+    (A₃ ^ 2 - A₂) * C₃ ^ 2 - 2 * A₃ * C₂ * C₃ + 5 * A₃ * R ^ 2 + 2 * C₁ * C₃ + C₂ ^ 2,
+    W ^ 2 / R ^ 2 + 5 * Q4]
+
+end SingmastersConjecture
