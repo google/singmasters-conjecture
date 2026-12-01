@@ -18,6 +18,7 @@ module
 public import Mathlib
 public import SingmastersConjecture.FourFive.Defs
 public import SingmastersConjecture.FourFive.Matveev
+public import SingmastersConjecture.FourFive.Baker.Common
 public import SingmastersConjecture.FourFive.Baker.FieldPairN.Defs
 public import SingmastersConjecture.FourFive.Baker.FieldPairN.Gs45Irred
 public import SingmastersConjecture.FourFive.Baker.FieldPairN.IntegralBasis
@@ -79,23 +80,15 @@ by
   rcases gs45_irreducible_and_mod19_factorization with
     ⟨hGs_irred, h₁, h₃, h₆, hm₁, hm₃, hm₆, hd₁, hd₃, hd₆, hi₁, hi₃, hi₆, hc₁₃, hc₁₆, hc₃₆, hfac⟩
   have : Fact (Irreducible (polyGs45 ℚ)) := ⟨hGs_irred⟩
-  have hdegGs : (polyGs45 ℚ).natDegree = 10 := by
-    simp only [polyGs45]; compute_degree!
-  have hGs_ne : polyGs45 ℚ ≠ 0 := by
-    intro h0; rw [h0, Polynomial.natDegree_zero] at hdegGs; omega
-  have hdegF : Module.finrank ℚ F45 = 10 := by
-    rw [(AdjoinRoot.powerBasis hGs_ne).finrank, AdjoinRoot.powerBasis_dim, hdegGs]
+  have hdegF : Module.finrank ℚ F45 = 10 := finrank_F45
   rcases f45_integral_basis_and_discr with
     ⟨hs_int, hp_int, hdiscrF, h_25, hδ_norm, hquad_all⟩
   have : Fact (Irreducible (quadPoly45 r)) := ⟨hquad_all r hr⟩
-  have hdegQ : (quadPoly45 r).natDegree = 2 := by
-    simp only [quadPoly45]; compute_degree!
-  have hQ_ne : quadPoly45 r ≠ 0 := by
-    intro h0; rw [h0, Polynomial.natDegree_zero] at hdegQ; omega
+  have hdegQ : (quadPoly45 r).natDegree = 2 := by simp only [quadPoly45]; compute_degree!
+  have hQ_ne : quadPoly45 r ≠ 0 := fun h0 => by rw [h0, Polynomial.natDegree_zero] at hdegQ; omega
   have : FiniteDimensional F45 (N45 r) := (AdjoinRoot.powerBasis hQ_ne).finite
   have : FiniteDimensional ℚ (N45 r) := Module.Finite.trans F45 (N45 r)
-  have : CharZero (N45 r) :=
-    charZero_of_injective_algebraMap (algebraMap ℚ (N45 r)).injective
+  have : CharZero (N45 r) := charZero_of_injective_algebraMap (algebraMap ℚ (N45 r)).injective
   have : NumberField (N45 r) := NumberField.mk
   have hminF : ∀ E : IntermediateField ℚ F45, E = ⊥ ∨ E = ⊤ :=
     f45_no_proper_subfields h₁ h₃ h₆ hm₁ hm₃ hm₆ hd₁ hd₃ hd₆ hi₁ hi₃ hi₆ hc₁₃ hc₁₆ hc₃₆
@@ -103,73 +96,23 @@ by
   rcases f45_roots_signature_and_enclosures with
     ⟨hr1F, hr2F, ⟨s₁, s₂, hs₁_root, hs₂_root, hs₁_lo, hs₁_hi, hs₂_lo, hs₂_hi, hs_all,
       hI₁_lo, hI₁_hi, hI₂_lo, hI₂_hi, hcubic⟩, h_emb, hα_norm_all⟩
-  have hmapGs : (polyGs45 ℚ).map (algebraMap ℚ ℝ) = polyGs45 ℝ := by
-    simp only [polyGs45, Polynomial.map_sub, Polynomial.map_add, Polynomial.map_mul,
-      Polynomial.map_pow, Polynomial.map_X, Polynomial.map_ofNat]
+  have hmapGs : (polyGs45 ℚ).map (algebraMap ℚ ℝ) = polyGs45 ℝ := polyGs45_map _
   have hev_s₁ : Polynomial.eval₂ (algebraMap ℚ ℝ) s₁ (polyGs45 ℚ) = 0 := by
-    rw [← Polynomial.eval_map, hmapGs]
-    exact hs₁_root
-  let τ₁ : F45 →+* ℝ := AdjoinRoot.lift (algebraMap ℚ ℝ) s₁ hev_s₁
-  have hwF : NumberField.Units.torsionOrder F45 = 2 := by
-    classical
-    rw [NumberField.Units.torsionOrder]
-    let e1 : NumberField.Units.torsion F45 := ⟨1, one_mem _⟩
-    let em1 : NumberField.Units.torsion F45 := ⟨-1, by
-      rw [NumberField.Units.mem_torsion]
-      intro w
-      change w.1 (-1 : F45) = 1
-      rw [w.1.map_neg, map_one]⟩
-    have hne : e1 ≠ em1 := by
-      intro h
-      have h1 : (1 : F45) = (-1 : F45) := by
-        have := congrArg (fun x : NumberField.Units.torsion F45 =>
-          ((x.1 : NumberField.RingOfIntegers F45) : F45)) h
-        simpa [e1, em1] using this
-      have h2 : (2 : F45) = 0 := by linear_combination h1
-      exact absurd h2 (by norm_num)
-    let : Fintype (NumberField.Units.torsion F45) := Fintype.ofFinite _
-    have huniv : (Finset.univ : Finset (NumberField.Units.torsion F45)) = {e1, em1} := by
-      ext ⟨u, hu⟩
-      simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff]
-      rw [NumberField.Units.mem_torsion] at hu
-      let w : NumberField.InfinitePlace F45 :=
-        NumberField.InfinitePlace.mk (Complex.ofRealHom.comp τ₁)
-      have hw := hu w
-      have hval : w ((u : NumberField.RingOfIntegers F45) : F45) =
-          |τ₁ ((u : NumberField.RingOfIntegers F45) : F45)| := by
-        rw [NumberField.InfinitePlace.apply, RingHom.comp_apply, Complex.ofRealHom_eq_coe,
-          Complex.norm_real, Real.norm_eq_abs]
-      rw [hval, abs_eq zero_le_one] at hw
-      rcases hw with h1 | hm1
-      · left
-        apply Subtype.ext; apply Units.ext; apply Subtype.ext
-        apply τ₁.injective
-        change τ₁ ((u : NumberField.RingOfIntegers F45) : F45) = τ₁ (1 : F45)
-        rw [h1, map_one]
-      · right
-        apply Subtype.ext; apply Units.ext; apply Subtype.ext
-        apply τ₁.injective
-        change τ₁ ((u : NumberField.RingOfIntegers F45) : F45) = τ₁ (-1 : F45)
-        rw [hm1, map_neg, map_one]
-    rw [Nat.card_eq_fintype_card, ← Finset.card_univ, huniv, Finset.card_pair hne]
-  have hα_pos : ∀ τ : F45 →+* ℝ, 0 < τ (alpha45 r) := by
-    intro τ
-    have hτ_rat : τ.comp (algebraMap ℚ F45) = algebraMap ℚ ℝ := by
-      ext q; simp
+    rw [← Polynomial.eval_map, hmapGs]; exact hs₁_root
+  have hwF : NumberField.Units.torsionOrder F45 = 2 :=
+    torsionOrder_eq_two_of_realHom (AdjoinRoot.lift (algebraMap ℚ ℝ) s₁ hev_s₁)
+  have hα_pos : ∀ τ : F45 →+* ℝ, 0 < τ (alpha45 r) := fun τ => by
     have hroot : (polyGs45 ℝ).IsRoot (τ s45) := by
-      rw [Polynomial.IsRoot.def, ← hmapGs, Polynomial.eval_map, ← hτ_rat,
-        ← Polynomial.hom_eval₂]
-      have h0 : Polynomial.eval₂ (algebraMap ℚ F45) s45 (polyGs45 ℚ) = 0 :=
-        AdjoinRoot.eval₂_root (polyGs45 ℚ)
-      rw [h0, map_zero]
+      rw [Polynomial.IsRoot.def, ← hmapGs, Polynomial.eval_map, ← RingHom.ext_rat (τ.comp
+        (algebraMap ℚ F45)) (algebraMap ℚ ℝ), ← Polynomial.hom_eval₂,
+        show Polynomial.eval₂ (algebraMap ℚ F45) s45 (polyGs45 ℚ) = 0 from
+          AdjoinRoot.eval₂_root (polyGs45 ℚ), map_zero]
     have hτ_p : τ p45 = Polynomial.aeval (τ s45) p45Poly := by
       simp only [p45, Polynomial.aeval_def, Polynomial.hom_eval₂]
       exact congrArg (fun f => Polynomial.eval₂ f (τ s45) p45Poly) (RingHom.ext_rat _ _)
-    have hτ_α : τ (alpha45 r) =
-        ((r : ℝ) - τ s45 / 2) ^ 2 + (Polynomial.aeval (τ s45) p45Poly - (τ s45) ^ 2 / 4) := by
-      simp only [alpha45, map_add, map_sub, map_pow, map_mul, map_intCast, hτ_p]
-      ring
-    rw [hτ_α]
+    rw [show τ (alpha45 r) = ((r : ℝ) - τ s45 / 2) ^ 2 +
+        (Polynomial.aeval (τ s45) p45Poly - (τ s45) ^ 2 / 4) by
+      simp only [alpha45, map_add, map_sub, map_pow, map_mul, map_intCast, hτ_p]; ring]
     rcases hs_all (τ s45) hroot with hs | hs <;> rw [hs] <;> nlinarith
   rcases n45_quadratic_extension_invariants r hdegF hs_int hp_int hdiscrF hr1F hr2F hα_pos
       (hα_norm_all r hr) with
@@ -179,18 +122,10 @@ by
       s₁ s₂ hs₁_root hs₂_root hs₁_lo hs₁_hi hs₂_lo hs₂_hi
       hI₁_lo hI₁_hi hI₂_lo hI₂_hi hcubic h_emb with
     ⟨L, instFieldL, instNFL, φ₁, φ₂, ιL, c₀, hD_lo, hD_hi, hc₀_pos, hc₀_h, hlam_all⟩
-  let := instFieldL
-  let := instNFL
-  refine ⟨{ F := F45
-            N := N45 r
-            L := L
-            ι := ι
-            φ₁ := φ₁
-            φ₂ := φ₂
-            ιL := ιL
-            vPlus := vPlus
-            c₀ := c₀ }, ?_⟩
-  exact ⟨hdegF, hr1F, hr2F, hwF, hdiscrF, hminF, hdegN, hr1N, hr2N, hwN,
+  let := instFieldL; let := instNFL
+  exact ⟨{ F := F45, N := N45 r, L := L, ι := ι, φ₁ := φ₁, φ₂ := φ₂, ιL := ιL,
+           vPlus := vPlus, c₀ := c₀ },
+    hdegF, hr1F, hr2F, hwF, hdiscrF, hminF, hdegN, hr1N, hr2N, hwN,
     hdiscrN_lo, hdiscrN_hi, hι_inv, hι_norm, hv_bij, hv_mult, hv_Fbij,
     hD_lo, hD_hi, hc₀_pos, hc₀_h, hlam_all⟩
 

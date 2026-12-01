@@ -21,7 +21,12 @@ public import SingmastersConjecture.FourFive.Baker.Hecke.Defs
 @[expose] public section
 
 namespace SingmastersConjecture
-
+section
+open MeasureTheory Real Finset
+open ENNReal (ofReal)
+open NumberField (InfinitePlace)
+open NumberField.InfinitePlace (mult_isReal mult_isComplex prod_eq_prod_mul_prod nrRealPlaces
+ nrComplexPlaces sum_mult_eq prod_eq_abs_norm)
 theorem mellin_gamma_prod_integral (N : Type) [Field N] [NumberField N]
     (s : ℝ) (hs : 0 < s) (α : N) (hα : α ≠ 0) :
     heckeMellinIntegral N s α =
@@ -32,215 +37,62 @@ theorem mellin_gamma_prod_integral (N : Type) [Field N] [NumberField N]
           Real.Gamma s ^ (NumberField.InfinitePlace.nrComplexPlaces N) *
           |(Algebra.norm ℚ α : ℝ)| ^ (-s)) :=
 by
-  classical
-  have h1d_int : ∀ {c β : ℝ}, 0 < c → 0 < β →
-      MeasureTheory.IntegrableOn (fun t : ℝ => Real.exp (-c * t) * t ^ (β - 1))
-        (Set.Ioi (0 : ℝ)) MeasureTheory.volume := by
-    intro c β hc hβ
-    let g : ℝ → ℝ := fun x => Real.exp (-x) * x ^ (β - 1)
-    have hg_int : MeasureTheory.IntegrableOn g (Set.Ioi (0 : ℝ)) MeasureTheory.volume :=
-      Real.GammaIntegral_convergent hβ
-    have hg_ind : MeasureTheory.Integrable ((Set.Ioi (0 : ℝ)).indicator g) MeasureTheory.volume :=
-      (MeasureTheory.integrable_indicator_iff measurableSet_Ioi).mpr hg_int
-    have hg_comp : MeasureTheory.Integrable
-        (fun t : ℝ => (Set.Ioi (0 : ℝ)).indicator g (c * t)) MeasureTheory.volume :=
-      hg_ind.comp_mul_left' hc.ne'
-    have hind_eq : (fun t : ℝ => (Set.Ioi (0 : ℝ)).indicator g (c * t)) =
-        (Set.Ioi (0 : ℝ)).indicator (fun t : ℝ => g (c * t)) := by
-      funext t
-      by_cases ht : t ∈ Set.Ioi (0 : ℝ)
-      · have hct : c * t ∈ Set.Ioi (0 : ℝ) := by
-          rw [Set.mem_Ioi] at ht ⊢
-          exact mul_pos hc ht
-        rw [Set.indicator_of_mem hct, Set.indicator_of_mem ht]
-      · have hct : c * t ∉ Set.Ioi (0 : ℝ) := by
-          rw [Set.mem_Ioi, mul_pos_iff_of_pos_left hc]
-          exact ht
-        rw [Set.indicator_of_notMem hct, Set.indicator_of_notMem ht]
-    rw [hind_eq] at hg_comp
-    have hcomp_on : MeasureTheory.IntegrableOn (fun t : ℝ => g (c * t))
-        (Set.Ioi (0 : ℝ)) MeasureTheory.volume :=
-      (MeasureTheory.integrable_indicator_iff measurableSet_Ioi).mp hg_comp
-    have hmul_on : MeasureTheory.IntegrableOn
-        (fun t : ℝ => (c ^ (β - 1))⁻¹ * g (c * t))
-        (Set.Ioi (0 : ℝ)) MeasureTheory.volume :=
-      hcomp_on.const_mul (c ^ (β - 1))⁻¹
-    have hc_rpow_ne : c ^ (β - 1) ≠ 0 := (Real.rpow_pos_of_pos hc (β - 1)).ne'
-    refine hmul_on.congr_fun (fun t ht => ?_) measurableSet_Ioi
-    have ht_pos : 0 < t := ht
-    simp only [g, Real.mul_rpow hc.le ht_pos.le, neg_mul]
-    calc (c ^ (β - 1))⁻¹ * (Real.exp (-(c * t)) * (c ^ (β - 1) * t ^ (β - 1)))
-        = ((c ^ (β - 1))⁻¹ * c ^ (β - 1)) * (Real.exp (-(c * t)) * t ^ (β - 1)) := by ring
-      _ = Real.exp (-(c * t)) * t ^ (β - 1) := by rw [inv_mul_cancel₀ hc_rpow_ne, one_mul]
-  have h1d_val : ∀ {c β : ℝ}, 0 < c → 0 < β →
-      ∫ t in Set.Ioi (0 : ℝ), Real.exp (-c * t) * t ^ (β - 1) =
-        c ^ (-β) * Real.Gamma β := by
-    intro c β hc hβ
-    let g : ℝ → ℝ := fun x => Real.exp (-x) * x ^ (β - 1)
-    have hscale : ∫ t in Set.Ioi (0 : ℝ), g (c * t) = c⁻¹ * Real.Gamma β := by
-      rw [MeasureTheory.integral_comp_mul_left_Ioi g (0 : ℝ) hc, mul_zero, smul_eq_mul]
-      simp only [g, ← Real.Gamma_eq_integral hβ]
-    have hlhs : ∫ t in Set.Ioi (0 : ℝ), g (c * t) =
-        c ^ (β - 1) * ∫ t in Set.Ioi (0 : ℝ), Real.exp (-c * t) * t ^ (β - 1) := by
-      rw [← MeasureTheory.integral_const_mul]
-      refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
-      have ht_pos : 0 < t := ht
-      simp only [g, Real.mul_rpow hc.le ht_pos.le, neg_mul]
-      ring
-    rw [hlhs] at hscale
-    have hc_rpow_ne : c ^ (β - 1) ≠ 0 := (Real.rpow_pos_of_pos hc (β - 1)).ne'
-    have hmul := congrArg (fun x => (c ^ (β - 1))⁻¹ * x) hscale
-    rw [← mul_assoc, inv_mul_cancel₀ hc_rpow_ne, one_mul, ← mul_assoc] at hmul
-    rw [hmul]
-    congr 1
-    rw [← Real.rpow_neg hc.le (β - 1), ← Real.rpow_neg_one c, ← Real.rpow_add hc]
-    congr 1
-    ring
-  let d : NumberField.InfinitePlace N → ℝ := fun w => (w.mult : ℝ)
-  let c : NumberField.InfinitePlace N → ℝ := fun w => Real.pi * d w * (w α) ^ 2
-  let β : NumberField.InfinitePlace N → ℝ := fun w => d w * s / 2
-  let f : NumberField.InfinitePlace N → ℝ → ℝ :=
-    fun w t => Real.exp (-c w * t) * t ^ (β w - 1)
-  have hd_pos : ∀ w : NumberField.InfinitePlace N, 0 < d w := fun w =>
-    Nat.cast_pos.mpr w.mult_pos
-  have hc_pos : ∀ w : NumberField.InfinitePlace N, 0 < c w := fun w => by
-    have hw_pos : 0 < w α := NumberField.InfinitePlace.pos_iff.mpr hα
-    exact mul_pos (mul_pos Real.pi_pos (hd_pos w)) (sq_pos_of_pos hw_pos)
-  have hβ_pos : ∀ w : NumberField.InfinitePlace N, 0 < β w := fun w =>
-    div_pos (mul_pos (hd_pos w) hs) two_pos
-  have hfactor : ∀ y : NumberField.InfinitePlace N → ℝ,
-      Real.exp (-Real.pi * ∑ w : NumberField.InfinitePlace N,
-          (w.mult : ℝ) * y w * (w α) ^ 2) *
-        ∏ w : NumberField.InfinitePlace N, (y w) ^ ((w.mult : ℝ) * s / 2 - 1) =
-      ∏ w : NumberField.InfinitePlace N, f w (y w) := by
-    intro y
-    have hexp : Real.exp (-Real.pi * ∑ w : NumberField.InfinitePlace N,
-          (w.mult : ℝ) * y w * (w α) ^ 2) =
-        ∏ w : NumberField.InfinitePlace N, Real.exp (-c w * y w) := by
-      rw [Finset.mul_sum, Real.exp_sum]
-      refine Finset.prod_congr rfl fun w _ => ?_
-      congr 1
-      dsimp only [c, d]
-      ring
-    rw [hexp, ← Finset.prod_mul_distrib]
-  let S : Set (NumberField.InfinitePlace N → ℝ) :=
-    Set.univ.pi (fun _ : NumberField.InfinitePlace N => Set.Ioi (0 : ℝ))
-  have hS_meas : MeasurableSet S := MeasurableSet.univ_pi fun _ => measurableSet_Ioi
-  have hvol_eq :
-      (MeasureTheory.volume : MeasureTheory.Measure (NumberField.InfinitePlace N → ℝ)).restrict S =
-      MeasureTheory.Measure.pi (fun _ : NumberField.InfinitePlace N =>
-        (MeasureTheory.volume : MeasureTheory.Measure ℝ).restrict (Set.Ioi (0 : ℝ))) := by
-    change (MeasureTheory.Measure.pi (fun _ : NumberField.InfinitePlace N =>
-        (MeasureTheory.volume : MeasureTheory.Measure ℝ))).restrict S = _
-    exact MeasureTheory.Measure.restrict_pi_pi
-      (fun _ : NumberField.InfinitePlace N => (MeasureTheory.volume : MeasureTheory.Measure ℝ))
-      (fun _ : NumberField.InfinitePlace N => Set.Ioi (0 : ℝ))
-  have hint_prod : MeasureTheory.Integrable
-      (fun y : NumberField.InfinitePlace N → ℝ => ∏ w : NumberField.InfinitePlace N, f w (y w))
-      ((MeasureTheory.volume :
-        MeasureTheory.Measure (NumberField.InfinitePlace N → ℝ)).restrict S) := by
-    rw [hvol_eq]
-    exact MeasureTheory.Integrable.fintype_prod fun w => h1d_int (hc_pos w) (hβ_pos w)
-  have hnn_prod :
-      0 ≤ᵐ[(MeasureTheory.volume :
-        MeasureTheory.Measure (NumberField.InfinitePlace N → ℝ)).restrict S]
-      (fun y : NumberField.InfinitePlace N → ℝ =>
-        ∏ w : NumberField.InfinitePlace N, f w (y w)) := by
-    refine MeasureTheory.ae_restrict_of_forall_mem hS_meas fun y hy => ?_
-    refine Finset.prod_nonneg fun w _ => ?_
-    have hyw : 0 < y w := hy w (Set.mem_univ w)
-    exact mul_nonneg (Real.exp_pos _).le (Real.rpow_nonneg hyw.le _)
-  have hmellin_eq : heckeMellinIntegral N s α =
-      ENNReal.ofReal (∏ w : NumberField.InfinitePlace N, c w ^ (-β w) * Real.Gamma (β w)) := by
-    unfold heckeMellinIntegral
-    simp_rw [hfactor]
-    rw [← MeasureTheory.ofReal_integral_eq_lintegral_ofReal hint_prod hnn_prod]
-    congr 1
-    rw [hvol_eq, MeasureTheory.integral_fintype_prod_eq_prod]
-    refine Finset.prod_congr rfl fun w _ => h1d_val (hc_pos w) (hβ_pos w)
-  rw [hmellin_eq]
-  congr 1
-  have hplace : ∀ w : NumberField.InfinitePlace N,
-      c w ^ (-β w) * Real.Gamma (β w) =
-        Real.pi ^ (-β w) * d w ^ (-β w) * Real.Gamma (β w) *
-          ((w α) ^ w.mult) ^ (-s) := by
-    intro w
-    have hcw : c w ^ (-β w) =
-        Real.pi ^ (-β w) * d w ^ (-β w) * ((w α) ^ (2 : ℕ)) ^ (-β w) := by
-      dsimp only [c]
-      rw [Real.mul_rpow (mul_nonneg Real.pi_pos.le (hd_pos w).le) (sq_nonneg _),
-        Real.mul_rpow Real.pi_pos.le (hd_pos w).le]
-    have hwa : ((w α) ^ (2 : ℕ)) ^ (-β w) = ((w α) ^ w.mult) ^ (-s) := by
-      rw [← Real.rpow_natCast (w α) 2, ← Real.rpow_mul (apply_nonneg w α),
-        ← Real.rpow_natCast (w α) w.mult, ← Real.rpow_mul (apply_nonneg w α)]
-      congr 1
-      dsimp only [β, d]
-      push_cast
-      ring
-    rw [hcw, hwa]
-    ring
-  simp_rw [hplace]
-  rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, Finset.prod_mul_distrib]
-  have hprod_pi : ∏ w : NumberField.InfinitePlace N, Real.pi ^ (-β w) =
-      Real.pi ^ (-((Module.finrank ℚ N : ℝ) * s / 2)) := by
-    rw [← Real.rpow_sum_of_pos Real.pi_pos]
-    congr 1
-    dsimp only [β, d]
-    rw [Finset.sum_neg_distrib, ← Finset.sum_div, ← Finset.sum_mul]
-    have hsm : (∑ w : NumberField.InfinitePlace N, (w.mult : ℝ)) =
-        (Module.finrank ℚ N : ℝ) := by
-      exact_mod_cast NumberField.InfinitePlace.sum_mult_eq (K := N)
-    rw [hsm]
-  have hprod_d : ∏ w : NumberField.InfinitePlace N, d w ^ (-β w) =
-      (2 : ℝ) ^ (-((NumberField.InfinitePlace.nrComplexPlaces N : ℝ) * s)) := by
-    rw [NumberField.InfinitePlace.prod_eq_prod_mul_prod]
-    have hreal : (∏ w : {w : NumberField.InfinitePlace N // w.IsReal}, d w.1 ^ (-β w.1)) = 1 := by
-      refine Finset.prod_eq_one fun w _ => ?_
-      have hm : w.1.mult = 1 := NumberField.InfinitePlace.mult_isReal w
-      simp only [d, hm, Nat.cast_one, Real.one_rpow]
-    have hcplx : (∏ w : {w : NumberField.InfinitePlace N // w.IsComplex}, d w.1 ^ (-β w.1)) =
-        (2 : ℝ) ^ (-((NumberField.InfinitePlace.nrComplexPlaces N : ℝ) * s)) := by
-      have hterm : ∀ w : {w : NumberField.InfinitePlace N // w.IsComplex},
-          d w.1 ^ (-β w.1) = (2 : ℝ) ^ (-s) := by
-        intro w
-        have hm : w.1.mult = 2 := NumberField.InfinitePlace.mult_isComplex w
-        simp only [d, β, hm, Nat.cast_ofNat]
-        congr 1
-        ring
-      simp_rw [hterm]
-      rw [Finset.prod_const, Finset.card_univ]
-      change ((2 : ℝ) ^ (-s)) ^ (NumberField.InfinitePlace.nrComplexPlaces N) = _
-      rw [← Real.rpow_natCast ((2 : ℝ) ^ (-s)), ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2)]
-      congr 1
-      ring
-    rw [hreal, hcplx, one_mul]
-  have hprod_gamma : ∏ w : NumberField.InfinitePlace N, Real.Gamma (β w) =
-      Real.Gamma (s / 2) ^ (NumberField.InfinitePlace.nrRealPlaces N) *
-        Real.Gamma s ^ (NumberField.InfinitePlace.nrComplexPlaces N) := by
-    rw [NumberField.InfinitePlace.prod_eq_prod_mul_prod]
-    congr 1
-    · have hterm : ∀ w : {w : NumberField.InfinitePlace N // w.IsReal},
-          Real.Gamma (β w.1) = Real.Gamma (s / 2) := by
-        intro w
-        have hm : w.1.mult = 1 := NumberField.InfinitePlace.mult_isReal w
-        simp only [β, d, hm, Nat.cast_one, one_mul]
-      simp_rw [hterm]
-      rw [Finset.prod_const, Finset.card_univ]
-    · have hterm : ∀ w : {w : NumberField.InfinitePlace N // w.IsComplex},
-          Real.Gamma (β w.1) = Real.Gamma s := by
-        intro w
-        have hm : w.1.mult = 2 := NumberField.InfinitePlace.mult_isComplex w
-        simp only [β, d, hm, Nat.cast_ofNat]
-        congr 1
-        ring
-      simp_rw [hterm]
-      rw [Finset.prod_const, Finset.card_univ]
-  have hprod_norm : ∏ w : NumberField.InfinitePlace N, ((w α) ^ w.mult) ^ (-s) =
-      |(Algebra.norm ℚ α : ℝ)| ^ (-s) := by
-    rw [Real.finsetProd_rpow Finset.univ (fun w : NumberField.InfinitePlace N => (w α) ^ w.mult)
-        (fun w _ => pow_nonneg (apply_nonneg w α) w.mult),
-      NumberField.InfinitePlace.prod_eq_abs_norm α, Rat.cast_abs]
-  rw [hprod_pi, hprod_d, hprod_gamma, hprod_norm]
-  ring
-
+ classical
+ let f1 (c β t : ℝ) := exp (-c * t) * t ^ (β - 1); let g (β x : ℝ) := f1 1 β x
+ have hint {c β : ℝ} (hc : 0 < c) (hβ : 0 < β) : IntegrableOn (f1 c β) (Set.Ioi 0) volume := by
+  refine (integrable_indicator_iff measurableSet_Ioi).mp <| (((integrable_indicator_iff
+    measurableSet_Ioi).mpr (GammaIntegral_convergent hβ)).comp_mul_left' hc.ne').const_mul
+    (c ^ (β - 1))⁻¹ |>.congr (ae_of_all _ fun t => ?_)
+  by_cases ht : 0 < t
+  · dsimp only [f1]; rw [Set.indicator_of_mem (Set.mem_Ioi.2 (mul_pos hc ht)),
+     Set.indicator_of_mem (Set.mem_Ioi.2 ht), mul_rpow hc.le ht.le, neg_mul]
+    field_simp [(rpow_pos_of_pos hc _).ne']
+  · simp [Set.indicator, ht, mul_pos_iff_of_pos_left hc]
+ have hval {c β : ℝ} (hc : 0 < c) (hβ : 0 < β) :
+   ∫ t in Set.Ioi (0 : ℝ), f1 c β t = c ^ (-β) * Gamma β := by
+  rw [← inv_mul_cancel_left₀ (rpow_pos_of_pos hc (β - 1)).ne' (∫ t in Set.Ioi 0, f1 c β t),
+   ← integral_const_mul, ← setIntegral_congr_fun measurableSet_Ioi fun _ ht => show g β (c * _) =
+    c ^ (β - 1) * f1 c β _ from (by dsimp [g, f1]; rw [mul_rpow hc.le ht.le]; ring),
+   integral_comp_mul_left_Ioi (g β) 0 hc, mul_zero, smul_eq_mul, show ∫ x in Set.Ioi 0, g β x =
+    Gamma β by simp [g, f1, neg_mul, Gamma_eq_integral hβ], ← mul_assoc, ← rpow_neg hc.le,
+   ← rpow_neg_one c, ← rpow_add hc]; congr 2; ring
+ let IP := InfinitePlace N; let d (w : IP) : ℝ := w.mult; let β (w) := d w * s / 2
+ let c (w) := π * d w * (w α) ^ 2; let f (w) := f1 (c w) (β w)
+ have hc (w) : 0 < c w := mul_pos (mul_pos pi_pos (Nat.cast_pos.2 w.mult_pos))
+  (sq_pos_of_pos (InfinitePlace.pos_iff.2 hα))
+ have hβ (w) : 0 < β w := div_pos (mul_pos (Nat.cast_pos.2 w.mult_pos) hs) two_pos
+ rw [show heckeMellinIntegral N s α = ofReal (∏ w, c w ^ (-β w) * Gamma (β w)) by
+   unfold heckeMellinIntegral; simp_rw [show ∀ y : InfinitePlace N → ℝ, exp (-π * ∑ w,
+     (w.mult : ℝ) * y w * (w α) ^ 2) * ∏ w, (y w) ^ ((w.mult : ℝ) * s / 2 - 1) = ∏ w, f w (y w) by
+     intro y; rw [mul_sum, exp_sum, ← prod_mul_distrib]
+     exact prod_congr rfl fun _ _ => congrArg (· * _) (congrArg exp (by dsimp [c, d]; ring))]
+   rw [← ofReal_integral_eq_lintegral_ofReal (by
+     rw [volume_pi, Measure.restrict_pi_pi]
+     exact Integrable.fintype_prod fun w => hint (hc w) (hβ w)) (ae_restrict_of_forall_mem
+     (.univ_pi fun _ => measurableSet_Ioi) fun y hy => prod_nonneg fun w _ => mul_nonneg
+     (exp_pos _).le (rpow_nonneg (hy w trivial).le _)), volume_pi, Measure.restrict_pi_pi,
+    integral_fintype_prod_eq_prod (f := f)]
+   exact congrArg ofReal (prod_congr rfl fun w _ => hval (hc w) (hβ w))]; congr 1
+ simp_rw [show ∀ w : IP, c w ^ (-β w) * Gamma (β w) = π ^ (-β w) * d w ^ (-β w) * Gamma (β w) *
+    ((w α) ^ w.mult) ^ (-s) by
+   intro w; dsimp [c]; rw [mul_rpow (mul_nonneg pi_pos.le (Nat.cast_nonneg _)) (sq_nonneg _),
+    mul_rpow pi_pos.le (Nat.cast_nonneg _), show ((w α) ^ (2 : ℕ)) ^ (-β w) = ((w α) ^ w.mult) ^
+     (-s) by
+      rw [← rpow_natCast _ 2, ← rpow_mul (apply_nonneg w α), ← rpow_natCast _ w.mult, ← rpow_mul
+       (apply_nonneg w α)]; exact congrArg ((w α) ^ ·) (by dsimp [β, d]; ring)]; ring,
+  prod_mul_distrib]
+ rw [show ∏ w, π ^ (-β w) = π ^ (-((Module.finrank ℚ N : ℝ) * s / 2)) by
+   rw [← rpow_sum_of_pos pi_pos]; simp [β, d, sum_neg_distrib, ← sum_div, ← sum_mul, (by
+    exact_mod_cast sum_mult_eq (K := N) : (∑ w : IP, (w.mult : ℝ)) = Module.finrank ℚ N)],
+  show ∏ w, d w ^ (-β w) = (2 : ℝ) ^ (-((nrComplexPlaces N : ℝ) * s)) by
+   rw [prod_eq_prod_mul_prod, prod_eq_one fun w _ => by simp [d, mult_isReal w], one_mul,
+    prod_congr rfl fun w _ => (by
+      simp [d, β, mult_isComplex w] : d w.1 ^ (-β w.1) = (2 : ℝ) ^ (-s)), prod_const, card_univ,
+    ← rpow_natCast, ← rpow_mul (by norm_num)]; congr 1; dsimp [nrComplexPlaces]; ring,
+  show ∏ w, Gamma (β w) = Gamma (s / 2) ^ nrRealPlaces N * Gamma s ^ nrComplexPlaces N by
+   rw [prod_eq_prod_mul_prod]; simp [β, d, mult_isReal, mult_isComplex],
+  show ∏ w : IP, ((w α) ^ w.mult) ^ (-s) = |(Algebra.norm ℚ α : ℝ)| ^ (-s) by
+   rw [finsetProd_rpow univ (fun w : IP => (w α) ^ w.mult) (fun w _ => pow_nonneg
+    (apply_nonneg w α) _), prod_eq_abs_norm α, Rat.cast_abs]]; ring
+end
 end SingmastersConjecture

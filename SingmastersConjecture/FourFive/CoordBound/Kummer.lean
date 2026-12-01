@@ -18,6 +18,7 @@ module
 public import Mathlib
 public import SingmastersConjecture.FourFive.Defs
 public import SingmastersConjecture.FourFive.CoordBound.Defs
+public import SingmastersConjecture.FourFive.CoordBound.CantorHelpers
 public import SingmastersConjecture.FourFive.CoordBound.Kummer.CantorSymDiagZero
 public import SingmastersConjecture.FourFive.CoordBound.Kummer.DuplicationDeg2
 public import SingmastersConjecture.FourFive.CoordBound.Kummer.BiquadDeg2Deg1
@@ -54,50 +55,17 @@ theorem kummer_quartic_and_biquadratic_law (D E : Polynomial ℚ × Polynomial �
   by
   rcases kummer45_cantor_sym_and_diag_zero D E hD hE with
     ⟨hadd_comm, _, _, hquart, hzero_biq, h11_biq, hdup_le1, hdiag_biq⟩
-  have hvec_ne : kummerVec45 D ≠ 0 := by
-    intro h0
+  have hvec_ne : kummerVec45 D ≠ 0 := fun h0 => by
     by_cases hd0 : D.1.natDegree = 0
-    · have h3 := congrFun h0 3
-      simp only [kummerVec45, hd0, ↓reduceIte, Pi.zero_apply] at h3
-      exact one_ne_zero h3
+    · exact (one_ne_zero : (1 : ℚ) ≠ 0) (by simpa [kummerVec45, hd0] using congrFun h0 3)
     · by_cases hd1 : D.1.natDegree = 1
-      · have h1 := congrFun h0 1
-        simp only [kummerVec45, hd1, ↓reduceIte, Pi.zero_apply] at h1
-        exact one_ne_zero h1
-      · have h0' := congrFun h0 0
-        simp only [kummerVec45, hd0, hd1, ↓reduceIte, Pi.zero_apply] at h0'
-        exact one_ne_zero h0'
+      · exact (one_ne_zero : (1 : ℚ) ≠ 0) (by simpa [kummerVec45, hd1] using congrFun h0 1)
+      · exact (one_ne_zero : (1 : ℚ) ≠ 0) (by simpa [kummerVec45, hd0, hd1] using congrFun h0 0)
   have hdup : ∃ lam2 : ℚ, lam2 ≠ 0 ∧
       kummerDup45 (kummerVec45 D) = fun i => lam2 * kummerVec45 (cantorAdd45 D D) i := by
     by_cases hle1 : D.1.natDegree ≤ 1
     · exact hdup_le1 hle1
-    · have hdeg2 : D.1.natDegree = 2 := by have := hD.2.1; omega
-      exact kummer45_duplication_deg2 D hD hdeg2
-  have hneg_red : ∀ X : Polynomial ℚ × Polynomial ℚ,
-      IsMumfordRed45 X.1 X.2 → IsMumfordRed45 (cantorNeg45 X).1 (cantorNeg45 X).2 := by
-    intro X hX
-    refine ⟨hX.1, hX.2.1, ?_, ?_⟩
-    · simpa [cantorNeg45] using hX.2.2.1
-    · simpa [cantorNeg45, neg_sq] using hX.2.2.2
-  have hneg_neg : ∀ X : Polynomial ℚ × Polynomial ℚ, cantorNeg45 (cantorNeg45 X) = X := by
-    intro X
-    exact Prod.ext rfl (neg_neg X.2)
-  have hkvec_neg : ∀ X : Polynomial ℚ × Polynomial ℚ,
-      kummerVec45 (cantorNeg45 X) = kummerVec45 X := by
-    intro X
-    ext i
-    by_cases hd0 : X.1.natDegree = 0
-    · simp only [kummerVec45, cantorNeg45, hd0, ↓reduceIte]
-    · by_cases hd1 : X.1.natDegree = 1
-      · simp only [kummerVec45, cantorNeg45, hd1, ↓reduceIte]
-      · simp only [kummerVec45, cantorNeg45, hd0, hd1, ↓reduceIte, Polynomial.coeff_neg, neg_sq]
-  have hbiquad_symm : ∀ (i j : Fin 4) (k l : Fin 4 → ℚ),
-      kummerBiquad45 i j l k = kummerBiquad45 i j k l := by
-    intro i j k l
-    fin_cases i <;> fin_cases j <;>
-      simp only [kummerBiquad45, kummerM11_45, kummerM12_45, kummerM13_45, kummerM14_45,
-        kummerM22_45, kummerM23_45, kummerM24_45, kummerM33_45, kummerM34_45, kummerM44_45] <;>
-      ring
+    · exact kummer45_duplication_deg2 D hD (by have := hD.2.1; omega)
   have hbiq : ∃ lam : ℚ, lam ≠ 0 ∧
       ∀ i j : Fin 4,
         kummerBiquad45 i j (kummerVec45 D) (kummerVec45 E) =
@@ -118,13 +86,14 @@ theorem kummer_quartic_and_biquadratic_law (D E : Polynomial ℚ × Polynomial �
     · exact h11_biq ⟨hD1, hE1⟩
     · rcases kummer45_biquad_deg2_deg1 E D hE hD hE2 hD1 with ⟨lam, hlam, hid⟩
       refine ⟨lam, hlam, fun i j => ?_⟩
-      have hsub_eq : cantorAdd45 E (cantorNeg45 D) = cantorNeg45 (cantorAdd45 D (cantorNeg45 E)) :=
-          by
-        have h1 := (kummer45_cantor_sym_and_diag_zero (cantorNeg45 E) D (hneg_red E hE) hD).2.1
-        have h2 := (kummer45_cantor_sym_and_diag_zero (cantorNeg45 E) D (hneg_red E hE) hD).1
-        rw [hneg_neg E, h2] at h1
-        exact h1
-      rw [← hbiquad_symm i j, hid i j, ← hadd_comm, hsub_eq, hkvec_neg]
+      have hsub_eq : cantorAdd45 E (cantorNeg45 D) =
+          cantorNeg45 (cantorAdd45 D (cantorNeg45 E)) := by
+        have h1 :=
+          (kummer45_cantor_sym_and_diag_zero (cantorNeg45 E) D (isMumfordRed45_neg_pair hE) hD).2.1
+        have h2 :=
+          (kummer45_cantor_sym_and_diag_zero (cantorNeg45 E) D (isMumfordRed45_neg_pair hE) hD).1
+        rwa [(Prod.ext rfl (neg_neg E.2) : cantorNeg45 (cantorNeg45 E) = E), h2] at h1
+      rw [← kummerBiquad45_symm i j, hid i j, ← hadd_comm, hsub_eq, kummerVec45_neg]
     · exact kummer45_biquad_deg2_deg1 D E hD hE hD2 hE1
     · push Not at hdiag
       by_cases hcop : IsCoprime D.1 E.1

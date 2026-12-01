@@ -25,7 +25,7 @@ public import SingmastersConjecture.FourFive.Baker.RelativeUnitHkz.DeltaReductio
 @[expose] public section
 
 namespace SingmastersConjecture
-
+open Finset Matrix NumberField.Units in
 theorem relative_unit_hkz_basis_and_reduction (F N : Type)
     [Field F] [NumberField F] [Field N] [NumberField N]
     [Algebra F N] [IsScalarTower ℚ F N]
@@ -66,176 +66,54 @@ theorem relative_unit_hkz_basis_and_reduction (F N : Type)
             4 * (6 * Real.sqrt 6 * ((4 : ℝ) / 3) ^ ((15 : ℝ) / 2) / (20 * v₀)) * M + 1) ∧
           absLogHeight δ ≤
             (1 / 2 : ℝ) * (∑ k : Fin 6, absLogHeight ((μ k : NumberField.RingOfIntegers N) : N)) +
-            (1 / 20 : ℝ) * Real.log (|Algebra.norm ℚ (lam : N)| : ℝ)) :=
-by
+            (1 / 20 : ℝ) * Real.log (|Algebra.norm ℚ (lam : N)| : ℝ)) := by
   have _ := hdegF; have _ := hr1F; have _ := hr2F; have _ := hr1N; have _ := hr2N
-  rcases relative_unit_basis_and_regulator_bound F N hwF hwN ι hι_inv hι_norm vPlus
-      hv_bij hv_mult hv_Fbij with ⟨μ₀, hμ₀_norm, hW₀_pos, hW₀_le⟩
-  let W₀ : Matrix (Fin 6) (Fin 6) ℝ :=
-    Matrix.of fun j k =>
-      ((vPlus j).mult : ℝ) * Real.log (vPlus j ((μ₀ k : NumberField.RingOfIntegers N) : N))
-  have hW₀_ne : W₀.det ≠ 0 := abs_pos.mp hW₀_pos
-  rcases exists_hkz_unimodular_basis 6 (by norm_num) W₀ hW₀_ne with ⟨T, hT_det, hU_prod_raw⟩
-  let U : Matrix (Fin 6) (Fin 6) ℝ := W₀ * T.map (Int.cast : ℤ → ℝ)
-  have hexp : (((6 * (6 - 1) : ℕ) : ℝ) / 4) = (15 : ℝ) / 2 := by norm_num
-  have hU_prod :
-      ∏ k : Fin 6, Real.sqrt (∑ j : Fin 6, U j k ^ 2) ≤
-        ((4 : ℝ) / 3) ^ ((15 : ℝ) / 2) * |U.det| := by
-    simpa only [U, hexp] using hU_prod_raw
-  have hU_det_abs : |U.det| = |W₀.det| := by
-    have hmap : T.map (Int.cast : ℤ → ℝ) = (Int.castRingHom ℝ).mapMatrix T := rfl
-    have hdetT : (T.map (Int.cast : ℤ → ℝ)).det = (T.det : ℝ) := by
-      rw [hmap, ← RingHom.map_det (Int.castRingHom ℝ) T]
-      rfl
-    have hT_abs : |(T.det : ℝ)| = 1 := by
-      rw [← Int.cast_abs, hT_det, Int.cast_one]
-    simp only [U, Matrix.det_mul, hdetT, abs_mul, hT_abs, mul_one]
-  have hU_det_pos : 0 < |U.det| := by rw [hU_det_abs]; exact hW₀_pos
-  have hU_det_ne : U.det ≠ 0 := abs_pos.mp hU_det_pos
-  have hU_det_le : |U.det| ≤ 2 * NumberField.Units.regulator N / NumberField.Units.regulator F := by
-    rw [hU_det_abs]; exact hW₀_le
-  let μ : Fin 6 → (NumberField.RingOfIntegers N)ˣ :=
-    fun k => ∏ m : Fin 6, (μ₀ m) ^ (T m k)
-  let coeUnitN : (NumberField.RingOfIntegers N)ˣ →* Nˣ :=
-    Units.map (algebraMap (NumberField.RingOfIntegers N) N).toMonoidHom
-  have hμ_coe : ∀ k : Fin 6,
-      ((μ k : NumberField.RingOfIntegers N) : N) =
-        ∏ m : Fin 6, ((μ₀ m : NumberField.RingOfIntegers N) : N) ^ (T m k) := by
-    intro k
-    have h1 : ((μ k : NumberField.RingOfIntegers N) : N) = ((coeUnitN (μ k) : Nˣ) : N) := rfl
-    rw [h1]
-    simp only [μ, map_prod, map_zpow]
-    rw [← Units.coeHom_apply, map_prod]
-    refine Finset.prod_congr rfl fun m _ => ?_
-    rw [Units.coeHom_apply, Units.val_zpow_eq_zpow_val]
-    rfl
-  have hμ_norm : ∀ k : Fin 6, Algebra.norm F ((μ k : NumberField.RingOfIntegers N) : N) = 1 := by
-    intro k
-    rw [hμ_coe k, map_prod]
-    have hterm : ∀ m : Fin 6,
-        Algebra.norm F (((μ₀ m : NumberField.RingOfIntegers N) : N) ^ (T m k)) = 1 := by
-      intro m
-      apply (algebraMap F N).injective
-      rw [hι_norm, map_zpow₀, ← mul_zpow, ← hι_norm, hμ₀_norm m, map_one, one_zpow]
-    simp only [hterm, Finset.prod_const_one]
-  have hU_eq : U = Matrix.of fun j k =>
-      ((vPlus j).mult : ℝ) * Real.log (vPlus j ((μ k : NumberField.RingOfIntegers N) : N)) := by
-    ext j k
-    simp only [U, W₀, Matrix.mul_apply, Matrix.of_apply, Matrix.map_apply]
-    rw [hμ_coe k, map_prod]
-    have hv_ne : ∀ m ∈ (Finset.univ : Finset (Fin 6)),
-        vPlus j (((μ₀ m : NumberField.RingOfIntegers N) : N) ^ (T m k)) ≠ 0 := by
-      intro m _
-      have hne : ((μ₀ m : NumberField.RingOfIntegers N) : N) ≠ 0 := by
-        intro h0
-        exact (μ₀ m).ne_zero (Subtype.ext h0)
-      exact (NumberField.InfinitePlace.pos_iff.mpr (zpow_ne_zero (T m k) hne)).ne'
-    rw [Real.log_prod hv_ne, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    rw [map_zpow₀, Real.log_zpow]
-    ring
-  have hμ_nt : ∀ k : Fin 6, μ k ∉ NumberField.Units.torsion N := by
-    intro k htor
-    have hcol_zero : ∀ j : Fin 6, U j k = 0 := by
-      intro j
-      rw [hU_eq, Matrix.of_apply]
-      have hv1 : vPlus j ((μ k : NumberField.RingOfIntegers N) : N) = 1 :=
-        (NumberField.Units.mem_torsion N).mp htor (vPlus j)
-      rw [hv1, Real.log_one, mul_zero]
-    exact hU_det_ne (Matrix.det_eq_zero_of_column_eq_zero k hcol_zero)
-  rcases relative_norm_one_height_and_delta_reduction F N hdegN ι hι_inv hι_norm vPlus hv_bij with
-    ⟨h_part1, h_part2⟩
-  have h_l1 : ∀ k : Fin 6,
-      20 * absLogHeight ((μ k : NumberField.RingOfIntegers N) : N) =
-        ∑ j : Fin 6, |U j k| := by
-    intro k
-    have hp1 := h_part1 (μ k) (hμ_norm k)
-    have hsum_eq : ∑ j : Fin 6, ((vPlus j).mult : ℝ) *
-          |Real.log (vPlus j ((μ k : NumberField.RingOfIntegers N) : N))| =
-        ∑ j : Fin 6, |U j k| := by
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [hU_eq, Matrix.of_apply, abs_mul, abs_of_nonneg (a := ((vPlus j).mult : ℝ))
-        (Nat.cast_nonneg _)]
-    rw [hp1, hsum_eq]
-    ring
-  have h_cs : ∀ k : Fin 6,
-      20 * absLogHeight ((μ k : NumberField.RingOfIntegers N) : N) ≤
-        Real.sqrt 6 * Real.sqrt (∑ j : Fin 6, U j k ^ 2) := by
-    intro k
-    rw [h_l1 k]
-    have hsq : (∑ j : Fin 6, |U j k|) ^ 2 ≤ 6 * ∑ j : Fin 6, U j k ^ 2 := by
-      have h1 := sq_sum_le_card_mul_sum_sq (s := (Finset.univ : Finset (Fin 6)))
-        (f := fun j => |U j k|)
-      simp only [Finset.card_univ, Fintype.card_fin, sq_abs] at h1
-      simpa only [Nat.cast_ofNat] using h1
-    have hsum_nn : 0 ≤ ∑ j : Fin 6, |U j k| := Finset.sum_nonneg fun j _ => abs_nonneg _
-    have hsqrt := Real.sqrt_le_sqrt hsq
-    rw [Real.sqrt_sq hsum_nn, Real.sqrt_mul (by norm_num)] at hsqrt
-    exact hsqrt
-  have hμ_ge : ∀ k : Fin 6, v₀ ≤ absLogHeight ((μ k : NumberField.RingOfIntegers N) : N) :=
-    fun k => hv₀ (μ k) (hμ_norm k) (hμ_nt k)
-  have hμ_nn : ∀ k : Fin 6, 0 ≤ absLogHeight ((μ k : NumberField.RingOfIntegers N) : N) :=
-    fun k => le_trans hv₀_pos.le (hμ_ge k)
-  have hprod_bound :
-      ∏ k : Fin 6, absLogHeight ((μ k : NumberField.RingOfIntegers N) : N) ≤
-        (6 ^ 3 * ((4 : ℝ) / 3) ^ ((15 : ℝ) / 2) / 20 ^ 6) *
-          (2 * NumberField.Units.regulator N / NumberField.Units.regulator F) := by
-    have hterm : ∀ k : Fin 6,
-        absLogHeight ((μ k : NumberField.RingOfIntegers N) : N) ≤
-          (Real.sqrt 6 / 20) * Real.sqrt (∑ j : Fin 6, U j k ^ 2) := by
-      intro k
-      have hk := h_cs k
-      linarith
-    have h1 : ∏ k : Fin 6, absLogHeight ((μ k : NumberField.RingOfIntegers N) : N) ≤
-        ∏ k : Fin 6, ((Real.sqrt 6 / 20) * Real.sqrt (∑ j : Fin 6, U j k ^ 2)) :=
-      Finset.prod_le_prod (fun k _ => hμ_nn k) (fun k _ => hterm k)
-    have h2 : ∏ k : Fin 6, ((Real.sqrt 6 / 20) * Real.sqrt (∑ j : Fin 6, U j k ^ 2)) =
-        (6 ^ 3 / 20 ^ 6 : ℝ) * ∏ k : Fin 6, Real.sqrt (∑ j : Fin 6, U j k ^ 2) := by
-      rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-      congr 1
-      rw [div_pow]
-      have hsq6 : (Real.sqrt 6) ^ 6 = 6 ^ 3 := by
-        calc (Real.sqrt 6) ^ 6 = ((Real.sqrt 6) ^ 2) ^ 3 := by ring
-          _ = 6 ^ 3 := by rw [Real.sq_sqrt (by norm_num)]
-      rw [hsq6]
-    have h3 : (6 ^ 3 / 20 ^ 6 : ℝ) * ∏ k : Fin 6, Real.sqrt (∑ j : Fin 6, U j k ^ 2) ≤
-        (6 ^ 3 / 20 ^ 6 : ℝ) * (((4 : ℝ) / 3) ^ ((15 : ℝ) / 2) * |U.det|) :=
-      mul_le_mul_of_nonneg_left hU_prod (by positivity)
-    have h4 : (6 ^ 3 / 20 ^ 6 : ℝ) * (((4 : ℝ) / 3) ^ ((15 : ℝ) / 2) * |U.det|) ≤
-        (6 ^ 3 * ((4 : ℝ) / 3) ^ ((15 : ℝ) / 2) / 20 ^ 6) *
-          (2 * NumberField.Units.regulator N / NumberField.Units.regulator F) := by
-      have hrearr : (6 ^ 3 / 20 ^ 6 : ℝ) * (((4 : ℝ) / 3) ^ ((15 : ℝ) / 2) * |U.det|) =
-          (6 ^ 3 * ((4 : ℝ) / 3) ^ ((15 : ℝ) / 2) / 20 ^ 6) * |U.det| := by ring
-      rw [hrearr]
-      exact mul_le_mul_of_nonneg_left hU_det_le (by positivity)
-    exact h1.trans (h2.le.trans (h3.trans h4))
-  let C : ℝ := ((4 : ℝ) / 3) ^ ((15 : ℝ) / 2)
-  let c : ℝ := 20 * v₀ / Real.sqrt 6
-  have hC_pos : 0 < C := by dsimp only [C]; positivity
-  have hc_pos : 0 < c := by dsimp only [c]; positivity
-  have hcol_lb : ∀ k : Fin 6, c ≤ Real.sqrt (∑ j : Fin 6, U j k ^ 2) := by
-    intro k
-    dsimp only [c]
-    rw [div_le_iff₀ (Real.sqrt_pos.mpr (by norm_num))]
-    have h1 : 20 * v₀ ≤ 20 * absLogHeight ((μ k : NumberField.RingOfIntegers N) : N) := by
-      linarith [hμ_ge k]
-    linarith [h_cs k]
-  have hinv_raw := matrix_inv_row_sum_bound_of_col_prod 6 (by norm_num) U hU_det_ne
-    C c hC_pos hc_pos hU_prod hcol_lb
-  let K : ℝ := 6 * Real.sqrt 6 * ((4 : ℝ) / 3) ^ ((15 : ℝ) / 2) / (20 * v₀)
-  have hK_eq : ((6 : ℕ) : ℝ) * C / c = K := by
-    dsimp only [C, c, K]
-    have hsq6_ne : Real.sqrt 6 ≠ 0 := (Real.sqrt_pos.mpr (by norm_num)).ne'
-    have hv₀_ne : v₀ ≠ 0 := hv₀_pos.ne'
-    norm_num
-    field_simp [hsq6_ne, hv₀_ne]
-  have hinv_K : ∀ k : Fin 6, ∑ j : Fin 6, |U⁻¹ k j| ≤ K := by
-    intro k
-    rw [← hK_eq]
-    exact hinv_raw k
-  have hK_nn : 0 ≤ K := by dsimp only [K]; positivity
-  have hred := h_part2 μ hμ_norm (by rw [← hU_eq]; exact hU_det_ne) K hK_nn
-    (by intro k; rw [← hU_eq]; exact hinv_K k)
-  exact ⟨μ, hμ_norm, hμ_nt, hprod_bound, hred⟩
-
+  obtain ⟨μ₀, hμ₀_norm, hW₀_pos, hW₀_le⟩ := relative_unit_basis_and_regulator_bound
+    F N hwF hwN ι hι_inv hι_norm vPlus hv_bij hv_mult hv_Fbij
+  let W₀ := of fun j k => ((vPlus j).mult : ℝ) * Real.log (vPlus j ((μ₀ k : _) : N)); obtain ⟨T,
+    hT_det, hUp_raw⟩ := exists_hkz_unimodular_basis 6 (by norm_num) W₀ (abs_pos.mp hW₀_pos)
+  let U := W₀ * T.map (Int.cast : ℤ → ℝ); let C := ((4 : ℝ) / 3) ^ ((15 : ℝ) / 2)
+  have hUp : ∏ k : Fin 6, Real.sqrt (∑ j : Fin 6, U j k ^ 2) ≤ C * |U.det| := (by
+    convert hUp_raw using 2; dsimp [C]; norm_num); have hUd : |U.det| = |W₀.det| := (by
+    simp [U, det_mul, abs_mul, show (T.map (Int.cast : ℤ → ℝ)).det = (T.det : ℝ) from (
+      RingHom.map_det (Int.castRingHom ℝ) T).symm, ← Int.cast_abs, hT_det]); let μ := (
+    fun k : Fin 6 => ∏ m, μ₀ m ^ T m k)
+  have hμc (k) : ((μ k : _) : N) = ∏ m, ((μ₀ m : _) : N) ^ T m k := (by
+    change ((Units.map (algebraMap _ N).toMonoidHom (μ k) : Nˣ) : N) = _; simp only [μ, map_prod,
+      ← Units.coeHom_apply]; exact prod_congr rfl fun m _ => by
+      rw [Units.coeHom_apply, map_zpow, Units.val_zpow_eq_zpow_val]; rfl)
+  have hμn (k) : Algebra.norm F ((μ k : _) : N) = 1 := (by
+    rw [hμc, map_prod]; exact prod_eq_one fun m _ => (algebraMap F N).injective <| by
+      rw [hι_norm, map_zpow₀, ← mul_zpow, ← hι_norm, hμ₀_norm, map_one, _root_.one_zpow])
+  have hUe : U = of fun j k => ((vPlus j).mult : ℝ) * Real.log (vPlus j ((μ k : _) : N)) := (by
+    ext j k; rw [of_apply, show U j k = ∑ m, W₀ j m * (T m k : ℝ) from mul_apply .., hμc,
+      map_prod]; simp_rw [map_zpow₀]; rw [Real.log_prod]; exacts
+      [(by simp only [W₀, of_apply, Real.log_zpow, mul_sum]; congr 1; ext; ring), fun m _ =>
+        zpow_ne_zero _ ((vPlus j).pos_iff.mpr fun h0 => (μ₀ m).ne_zero (Subtype.ext h0)).ne'])
+  have hU_det : U.det ≠ 0 := abs_pos.mp (hUd ▸ hW₀_pos); have hμ_nt (k) : μ k ∉ torsion N :=
+    fun htor => hU_det (det_eq_zero_of_column_eq_zero k fun j => by
+      rw [hUe, of_apply, (mem_torsion N).mp htor (vPlus j), Real.log_one, mul_zero])
+  obtain ⟨h1, h2⟩ := relative_norm_one_height_and_delta_reduction F N hdegN ι hι_inv hι_norm
+    vPlus hv_bij
+  have hcs (k) : 20 * absLogHeight ((μ k : _) : N) ≤ Real.sqrt 6 * Real.sqrt (∑ j, U j k ^ 2) := by
+    rw [show 20 * absLogHeight ((μ k : _) : N) = ∑ j, |U j k| by
+        rw [h1 _ (hμn k), ← mul_assoc]; norm_num; simp [hUe, abs_mul],
+      ← Real.sqrt_sq (sum_nonneg fun _ _ => abs_nonneg _), ← Real.sqrt_mul (by norm_num)]
+    exact Real.sqrt_le_sqrt (by
+      simpa [sq_abs] using sq_sum_le_card_mul_sum_sq (s := univ) (f := fun j => |U j k|))
+  have hprod : (∏ k : Fin 6, absLogHeight ((μ k : _) : N) ≤ (6 ^ 3 * C / 20 ^ 6) * (
+      2 * regulator N / regulator F)) := (by
+    refine (prod_le_prod (g := fun k => Real.sqrt 6 / 20 * Real.sqrt (∑ j, U j k ^ 2)) (
+      fun k _ => hv₀_pos.le.trans (hv₀ _ (hμn k) (hμ_nt k)))
+      fun k _ => by linarith [hcs k]).trans ?_
+    rw [prod_mul_distrib, prod_const, card_univ, Fintype.card_fin, div_pow,
+      show (Real.sqrt 6) ^ 6 = ((Real.sqrt 6) ^ 2) ^ 3 by ring, Real.sq_sqrt (by norm_num)]
+    exact (mul_le_mul_of_nonneg_left (hUp.trans (mul_le_mul_of_nonneg_left (hUd.le.trans hW₀_le)
+      (by positivity))) (by positivity)).trans_eq (by ring)); refine ⟨μ, hμn, hμ_nt, hprod,
+    h2 μ hμn (hUe ▸ hU_det) (6 * Real.sqrt 6 * C / (20 * v₀)) (by positivity) fun k => (by
+      rw [← hUe]; refine (matrix_inv_row_sum_bound_of_col_prod 6 (by norm_num) U hU_det C
+        (20 * v₀ / Real.sqrt 6) (by positivity) (by positivity) hUp
+        (fun k => (div_le_iff₀ (Real.sqrt_pos.mpr (by norm_num))).mpr
+          (by linarith [hv₀ _ (hμn k) (hμ_nt k), hcs k])) k).trans_eq ?_
+      norm_num; field_simp [show Real.sqrt 6 ≠ 0 from by positivity, hv₀_pos.ne'])⟩
 end SingmastersConjecture
