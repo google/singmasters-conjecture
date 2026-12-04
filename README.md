@@ -228,18 +228,30 @@ certifications (all checked at compile time by
 
 ## Documentation
 
+*   [Agent Onboarding & Research Guide](AGENTS.md): Authoritative entrypoint for
+    AI coding and research agents — verified Lean 4 state, mandatory Two-Door
+    Frontier pre-flight rule, active tracks, Lean 4 compliance/license rules,
+    and adversarial verification protocol.
+*   [Closed Paths & Two-Door Frontier](docs/closed_paths_and_frontier.md):
+    Complete **63-path closed-barrier ledger** (across 11 mathematical domains),
+    the **Two-Door Frontier** for breaking $`N(t) = O(\sqrt{\log t})`$
+    (Door A: multi-prime binomial value-set independence `LSQ(ε)` vs. Door B:
+    single-block smoothness `BS_all` / Erdős #683), the newly discovered
+    Lucas–CRT Squeeze (`IV.7`), and the independently audited Multi-Column
+    Absolute Irreducibility + Uniform BCK/CCDN breakthrough surpassing
+    Leshem–Sayag (`arXiv:2611.34736`).
+*   [Next Investigation Guide](docs/next_investigation.md): Concrete Dec 2026
+    continuation tracks for Lean 4 formalization (Multi-Column Irreducibility +
+    BCK/CCDN density/rare-set/moment suite, unconditional `(4, 5)` via Matveev
+    and Class-I genus-2 pairs `(2, 10)`/`(4, 10)`, the Two-Door Frontier, and
+    finite-scale Lucas–CRT certificates), dead-end checklist, and Lean 4 package
+    engineering rules.
 *   [Outer-Triangle Investigation (R1 and
     H1–H9)](docs/outer_triangle_investigation.md): Full verified mathematical
     proofs, Zone C triple obstruction analysis, H1–H9 rubric evaluations,
     literature and dead-end audits (`abc`, Baker/Matveev, Runge), computational
     verification summaries (to $`10^{68}`$), and a self-contained Python
     verification suite.
-*   [Next Investigation Guide](docs/next_investigation.md): Concrete
-    continuation tracks for Lean 4 formalization (Zone E Bombieri–Pila toward
-    $`(\log t)^{1/2+o(1)}`$, Kane 2007's single $`\log_3 t`$ sharpening, class-I
-    genus-2 pairs `(4, 5)` and `(2, 10)`, effective CCDN density), Zone C open
-    problems, a dead-end checklist so failed approaches are not repeated, and
-    Lean 4 package engineering rules.
 
 ## Package Layout
 

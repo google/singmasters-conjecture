@@ -1,235 +1,193 @@
-# Next Investigation Guide: Outer Pascal's Triangle and Singmaster's Conjecture
+# Next Investigation Guide: Singmaster's Conjecture (December 2026 Frontier)
 
 Actionable roadmap for follow-on mathematical research and Lean 4 formalization
-starting from the verified `SingmastersConjecture` +
-`SingmastersConjecture.Outer` package. See [Outer-Triangle
-Investigation](outer_triangle_investigation.md) for the full proofs, audit
-evidence, and citations behind every recommendation below.
+starting from the verified `SingmastersConjecture` + `SingmastersConjecture.Outer`
++ `SingmastersConjecture.FourFive` package (`515` Lean 4 files, `298` audited
+`keyTheorems`, unconditional $N(t) \le 420\sqrt{\log t}$).
+
+- See [Closed Paths & Two-Door Frontier](closed_paths_and_frontier.md) for the
+  complete **63-path closed-barrier ledger**, the **Two-Door Frontier** for
+  $o(\sqrt{\log t})$, and the audited Campaign 5 proof blueprint.
+- See [Outer-Triangle Investigation](outer_triangle_investigation.md) for the
+  historical H1–H9 audits and $10^{68}$ computational verification record.
+- See [AGENTS.md](../AGENTS.md) for quick agent onboarding and Lean 4 compliance
+  rules.
+
+---
+
+## Completed Milestones (Do Not Re-Prove)
+
+The following tracks from earlier roadmaps are **already formalized and verified
+in Lean 4** (zero `sorry`, standard axioms only):
+
+- **Unconditional $N(t) = O(\sqrt{\log t})$** — surpassed the old Zone E target:
+  proved $N(t) \le 420\sqrt{\log t}$ in
+  [SharpHybridBound.lean](../SingmastersConjecture/Outer/SharpHybridBound.lean)
+  (`67.6×` sharper than baseline `28,400`, beating Kane 2007 and
+  Cramér-conditional Abbott–Erdős–Hanson 1974).
+- **Unconditional Prime-Anatomy Pinch** — proved $O(\sqrt{\log\log t})$ for
+  100%-density normal-order integers, $O(1)$ for $Q^+(t) \ge t^\delta$,
+  $o(\sqrt{\log t})$ for sub-primorial $\omega(t)$ / $\operatorname{rad}(t)$ /
+  rough tail, and polynomial power saving $3(\log t)^{1/K - \beta}$ for large
+  $\Omega(t)$ in
+  [PrimeAnatomyBounds.lean](../SingmastersConjecture/Outer/PrimeAnatomyBounds.lean).
+- **Universal All-Primes Carry-Duality & `BS_all` Reduction** — formalized in
+  [AllPrimesSmoothness.lean](../SingmastersConjecture/Outer/AllPrimesSmoothness.lean).
+- **`(4, 5)` Classification Conditional on Matveev (2000)** — all 6 pillars
+  formalized in [FourFive/Main.lean](../SingmastersConjecture/FourFive/Main.lean).
+
+---
 
 ## Recommended Next Tracks (Ranked by Tractability and Impact)
 
-### Track A: Push the Unconditional Lean 4 Bound Through Zone E to Sub-Polynomial Growth (Highest-Leverage Formalization)
+### Track 1: Formalize Multi-Column Absolute Irreducibility + Uniform BCK/CCDN Density/Rare-Set/Moment Suite (Highest-Leverage Formalization)
 
-Our verified bound in
-[StrongGlobalBound.lean](../SingmastersConjecture/Outer/StrongGlobalBound.lean)
-reaches $`O(\log t \, (\log_3 t)^2 / (\log_2 t)^3)`$, matching Kane (2007)'s
-$`(\log_2 t)^3`$ denominator up to one factor of $`\log_3 t`$. Two routes push
-further unconditionally on top of `mrstt`:
+Campaign 5 produced an **independently audited, gap-free proof** (detailed in
+[closed_paths_and_frontier.md](closed_paths_and_frontier.md) §3) that upgrades
+[Density.lean](../SingmastersConjecture/Outer/Density.lean) and surpasses
+Leshem–Sayag (`arXiv:2611.34736`, Nov 25, 2026) across every theorem:
 
-1.  **Stretch 1 — Shave the single $`\log_3 t`$ factor to match Kane (2007)
-    peer-reviewed $`O(\log t \, \log_3 t / (\log_2 t)^3)`$**:
-    *   *Where to extend*: Reuse `curve_iteratedDeriv_bounds` from
-        [ComplexCurve.lean](../SingmastersConjecture/Outer/StrongGlobalBound/ComplexCurve.lean)
-        and the divided-difference machinery in
-        [StrongGlobalBound.lean](../SingmastersConjecture/Outer/StrongGlobalBound.lean).
-    *   *Missing ingredient*: Pair the Stage 2 factorial bound with explicit PNT
-        prime-factor weighting on consecutive binomial blocks (as in Kane 2007,
-        *Integers* 7, #A53) so the inner block parameter $`R`$ avoids the extra
-        $`\log_3 t`$ loss.
-2.  **Stretch 2 — Traverse all of Zone E via Bombieri–Pila + zero estimates to
-    reach $`O((\log t)^{1/2 + o(1)})`$**:
-    *   *Target signature*: Directly strengthens `multiplicity_isBigO_*` in
-        `SingmastersConjecture.Outer` using `mrstt` (matching the claimed target
-        exponent of Whitmore Nov 2026, `hexagon:2611.00106v1` /
-        `github.com/benwh1/singmaster-bound`).
-    *   *Important caveat*: Inspect and re-prove every step from scratch if
-        following Whitmore's preprint, as it is non-peer-reviewed and was
-        neither downloaded nor audited in this investigation.
-    *   *Self-contained 4-part blueprint reusing our existing files*:
-        1.  **Implicit curve estimates**: Reuse real-analytic `logFact` /
-            `ImplicitCurve` (`Analytic/`) or `ComplexCurve.lean` to bound
-            $`f_t(m)`$ and its Taylor remainders on short intervals
-            $`I \subseteq [M, 2M]`$ of width $`\Delta < M`$.
-        2.  **Integer interpolation determinant (`Matrix.det`)**: On a short
-            interval $`I`$ with `|S ∩ I| ≥ D`, form the Bombieri–Pila
-            determinant
-            $`\Delta_{\mathrm{BP}} = \det(m_r^{i_s} f_t(m_r)^{j_s}) \in \mathbb{Z}`$
-            for bidegree $`(d_m, d_n)`$. Show the Vandermonde factor
-            $`(\Delta / M)^{\binom{D}{2}}`$ beats entry height
-            $`\exp((L/M)\sum j_s)`$ once $`d_m \log(M/\Delta) \gtrsim L/M`$,
-            forcing $`\Delta_{\mathrm{BP}} = 0`$ and a nonzero polynomial
-            $`P(m, f_t(m)) = 0`$.
-        3.  **Rolle / exponential-polynomial zero bound**: Prove that real zeros
-            of $`P(m, f_t(m)) = 0`$ on $`I`$ are bounded by $`O(d_m L^{o(1)})`$
-            using `divDiff` / iterated Rolle arguments already prototyped in
-            `StrongGlobalBound.lean`.
-        4.  **Dyadic balance at** $`M_0 = \sqrt{L}`$: Sum
-            $`O(L/M \cdot L^{o(1)})`$ over $`M = 2^k \ge M_0`$ and add trivial
-            column bound $`\le M_0`$.
+1. **Part A — Unconditional Lean 4 Proof of Multi-Column Absolute Irreducibility (`Theorem 2.1`, zero external axioms):**
+   - *Statement:* For every $H \ge 2$ and every $2 \le m_1 < \dots < m_H$, the
+     curve $C_{m_1,\dots,m_H} : \binom{X_1}{m_1} = \dots = \binom{X_H}{m_H}$ is
+     geometrically irreducible of exact projective degree $d = m_2 \cdots m_H$.
+   - *Direct reuse:* Builds on `descFactorialPoly_critical_points`,
+     `odd_descFactorial_critical_values_injective`, `abs_eval_le_abs_eval_critPt`,
+     `strictAntiOn_abs_eval_critPt`, and `eval_critPt_reflect` already proved in
+     [Irreducibility.lean](../SingmastersConjecture/Outer/Irreducibility.lean).
+   - *Key new Lean lemmas needed:* (i) odd-$m$ monodromy $S_m$ and even-$2k$
+     halved monodromy $S_k$ via Jordan's theorem on primitive permutation groups;
+     (ii) uniform midpoint separation
+     $|f_{2r-1}(r - 3/2)|/|T_0(2r)| = \frac{4r}{2r-1} > 2$; (iii) subdirect-product
+     normal-subgroup composition-factor induction for $m_i \ge 9$; (iv) pure-kernel
+     exact resultant verification $\gcd(R_m(T), R_n(T)) = 1$ for $2 \le m < n \le 8$.
+2. **Part B — Birational $\mathbb{A}^2$ Projection (`Theorem 2.2`) & Uniform BCK/CCDN Corollaries:**
+   - Formalize the primitive-element projection
+     $\pi_\lambda(X_1, \dots, X_H) = (X_1, \sum_{i=2}^H \lambda_i X_i)$
+     ($\lambda_i \in \{1,\dots,d^2\}$) onto an irreducible plane curve of degree
+     $d$ with box $B = (H-1)d^2 m_H x^{1/m_1}$, avoiding ambient-dimension blowup.
+   - Pass BCK Corollary 8 (`arXiv:2401.03982`) / CCDN Theorem 3 & Corollary 5.2.4
+     (`arXiv:1904.13109`) cleanly as explicit `Prop` hypotheses (or formalize
+     CCDN Theorem 3 directly from scratch) to prove in Lean 4:
+     - Effective fixed-threshold power laws (zero Rémond/Faltings):
+       $O(x^{1/14})$ (no $\log x$, no $\varepsilon$) for $N(t) \ge 5$,
+       $O(x^{1/105}\log x)$ for $N(t) \ge 7$,
+       $O(x^{1/840}\log x)$ for $N(t) \ge 9$, and
+       $O_H(x^{1/(H+1)!}\log x)$ in general.
+     - Polylogarithmic high-multiplicity counts:
+       $\#\{t \le x : N(t) \ge (\log t)^\alpha\} \ll_\alpha (\log x)^{\min(5h-3,\, 3h+11-12\alpha)}$
+       ($h = \lceil 1/\alpha\rceil$) and
+       $\#\{t \le x : N(t) \ge c\sqrt{\log t}\} \ll_c (\log x)^7$.
+     - Sub-polylog rare sets:
+       $\#\{t \le x : N(t) \ge C\sqrt{\log\log t}\} \le \exp(\log x / \exp((C/4+o(1))\sqrt{\log_2 x}\log_3 x))$.
+     - Sub-polynomial $A_H(x)$ constant crash ($2.0 \to (\log 5)^{1/4}/H!$ via
+       Rémond + Multi-BCK) and full moment / exponential-moment asymptotics up to
+       $k \le (1-\varepsilon)\frac{\log x}{\log\log x}$ and
+       $\theta \le \frac{1-\varepsilon}{420}\sqrt{\log x}$.
 
-### Track B: Solve and Formalize Class-I Genus-2 Pairs `(4, 5)` and `(2, 10)` + Effective H6 (Highest-Leverage Diophantine Win)
+### Track 2: Unconditional `(4, 5)` via Matveev (2000) & Class-I Genus-2 Pairs `(2, 10)`, `(4, 10)` (Highest-Leverage Diophantine Win)
 
-Under H2, our analysis identified **four new genus-2 targets** and a crucial
-geometric vs. heuristic ranking distinction:
+1. **Discharge `MatveevRealLinearFormBound` in [FourFive/Matveev.lean](../SingmastersConjecture/FourFive/Matveev.lean):**
+   - Formalize Matveev (2000) — or a tailored 7-logarithm Baker–Wüstholz bound
+     for the fixed quintic field `K45` — directly from Mathlib to make
+     `no_four_five_collision_of_matveev` 100% unconditional.
+2. **Solve and formalize `(2, 10)` and `(4, 10)` (plus `(2, 12)`, `(4, 12)`):**
+   - Explicit smooth genus-2 hyperelliptic reductions (`genus2_reduction_two_ten`,
+     `genus2_reduction_four_ten`) are already verified in
+     [Families.lean](../SingmastersConjecture/Outer/Families.lean).
+   - Note on `(3, 5)`: Do **not** expect BMSST integral-point methods on
+     $Q_{3,5} : Z^2 = 400 w^6 + 200 w^3 - 80 w + 9$ to solve `(3, 5)`, because
+     $w = (x - 1)/(y - 2)$ is rational (not integral) and $Q_{3,5}(\mathbb{Q})$
+     has Jacobian rank $\ge 2$.
 
-1.  **Target 1 — `(4, 5)` (`genus2_reduction_four_five`) — FORMALIZED
-    CONDITIONAL ON MATVEEV (2000)**:
-    *   *Completed conditional proof*:
-        [Main.lean](../SingmastersConjecture/FourFive/Main.lean) proves
-        `no_four_five_collision_of_matveev`: assuming
-        `MatveevRealLinearFormBound`
-        ([Matveev.lean](../SingmastersConjecture/FourFive/Matveev.lean),
-        Matveev 2000 — passed explicitly as a `Prop` hypothesis rather than an
-        `axiom`), the only solutions to `C(n, 4) = C(k, 5)` with `n ≥ 4, k ≥ 5`
-        are `(4, 5)` and `(9, 9)`. All six pillars (quintic PID & units,
-        square factorization, Baker–Matveev height bound, Jacobian rank-4
-        Mordell–Weil basis, Kummer height/parity bound, and refined
-        Mordell–Weil sieve) are verified in Lean 4 with only standard axioms
-        `{propext, Classical.choice, Quot.sound}`.
-    *   *Remaining step for an unconditional `(4, 5)` theorem*: Formalize
-        `MatveevRealLinearFormBound` (Matveev 2000) — or a weaker fixed-`n`
-        Baker bound tailored to the 7-logarithm setup — directly from Mathlib.
-2.  **Target 2 — Solve `(2, 10)` and `(4, 10)` (`genus2_reduction_two_ten`,
-    `genus2_reduction_four_ten`), plus `(2, 12)` and `(4, 12)`**:
-    *   All four have explicit integral polynomial reductions to smooth genus-2
-        hyperelliptic curves (degree 5 or 6, nonzero discriminants verified).
-3.  **Target 3 — Formalize effective CCDN / Bombieri–Pila in Lean 4**:
-    *   [Density.lean](../SingmastersConjecture/Outer/Density.lean)
-        currently proves H6 conditional on `BombieriPilaPairBound` and
-        `SolvedPairsFinite`. Formalizing Castryck–Cluckers–Dittmann–Nguyen
-        (2020, Theorem 3) or Bombieri–Pila (1989, Theorem 5) for smooth
-        irreducible plane curves of degree `d` — combined with a formal proof of
-        our **Weighted-Resultant Irreducibility Theorem** (Theorem 8.2 in
-        [outer_triangle_investigation.md](outer_triangle_investigation.md)) —
-        would make `# {t ≤ X : N(t) ≥ 8} ≪ X^(1/35) log X` unconditional in Lean
-        4 (since `N ≥ 7` does not even need `(2, 5)`!).
-    *   Note on `(3, 5)`: Do **not** expect BMSST integral-point methods to
-        solve `(3, 5)` via its new genus-2 quotient
-        `Q_{3,5}: Z^2 = 400 w^6 + 200 w^3 - 80 w + 9`, because
-        `w = (x - 1)/(y - 2)` is **rational**, not integral, and `Q_{3,5}(ℚ)`
-        already exhibits at least 16 small rational points (pointing to Jacobian
-        rank `≥ 2`, outside classical Chabauty).
+### Track 3: Attacking the Two-Door Frontier for Pointwise $N(t) = o(\sqrt{\log t})$ (Open-Problem-Grade Research)
 
-### Track C: Conditional H4 Extensions (`Outer/Parametric.lean`)
+All 63 non-door strategies in
+[closed_paths_and_frontier.md](closed_paths_and_frontier.md) §4 are provably
+blocked at $O(\sqrt{\log t})$ on primorial-like numbers. Any genuine attempt to
+prove $N(t) = o(\sqrt{\log t})$ unconditionally must make progress on one of the
+two remaining doors:
 
-Our 9-file audit + [Parametric.lean](../SingmastersConjecture/Outer/Parametric.lean)
-revealed an asymmetric picture:
+1. **Door A (`LSQ(ε)` — Multi-Prime Large-Degree Binomial Value-Set Independence in $\mathbb{F}_p$):**
+   - Prove that for every $\varepsilon > 0$ there exist $k, C > 2k, \delta > 0$
+     such that $> 2k/C + \delta$ of weighted $k$-tuples in $(2M, CL]^k$ satisfy
+     $\max_{v_i \notin \{0,1\}} \#\{\text{even } m \in [M,2M] : v_i \in \operatorname{Im}_{p_i}(m)\ \forall i\} < \varepsilon M$.
+   - *Must simultaneously clear:* Multiplicative-Shift Meta-Obstruction (error
+     $< 1$), degree $m \asymp \sqrt{p}$ value sets, and sub-Burgess length
+     $M = Q^{1/(2k)}$.
+   - *Near-term concrete Lean formalization:* Formalize the rigorous finite-scale
+     multi-prime certificate engine (`Lemma S-k`) and the Even-Column
+     Half-Multiplicity Weil Bound (`closed_paths_and_frontier.md` §2).
+2. **Door B (`BS_all` — Single-Block Smoothness / Erdős #683 Strength at $k \asymp \log n$):**
+   - Prove `AllPrimesBulkSmoothnessHypothesis` in
+     [AllPrimesSmoothness.lean](../SingmastersConjecture/Outer/AllPrimesSmoothness.lean):
+     a block of $k \asymp \log X$ consecutive integers $(X-k, X]$ cannot have
+     $1 - O(1/\log X)$ of its log-weight supported on prime powers
+     $\le (\log X)^A$ (for arbitrary fixed $A \ge 2$).
+   - *Must clear:* Tao (`arXiv:2603.27990`) eq. (4.4) square-root sieve barrier,
+     Erdős #683 at $k \asymp \log n$, and the exact $3/4$ RST exponential-$abc$
+     / Sylvester–Hadamard pole collision.
 
-*   **Already solved**: Continuous `ScaleSelection`
-    (`exists_good_continuous_scale`) works for **all** sub-exponential
-    $`\beta \in (0, 1)`$ and polylogarithmic $`W = c \log L`$.
-*   **Remaining conditional step for sub-exponential** $`\beta \in (0, 1)`$:
-    Parameterizing `Equidistribution`, `Fourier2D`, `Covariance`, and
-    `DistanceBound` in `Outer/Parametric/` so that assuming
-    `VinogradovExpSumParam γ` (for arbitrary $`\gamma > 1`$) proves
-    `Proposition1_9_param (1/γ)` and hence
-    `N(t) = O(log t / (log log t)^(γ - δ))` directly in Lean 4 without
-    touching the baseline modules.
-*   **Do NOT try to push MRSTT's `DistanceBound`/`Covariance` to polylog
-    $`m \ge (\log n)^A`$**: As proved in
-    [outer_triangle_investigation.md](outer_triangle_investigation.md), that
-    fails structurally for $`A_0 < 3`$ (triangle sum) and $`A_0 < 2`$ (even with
-    $`j`$-cancellation), and hits RH short-interval barriers at $`A_0 \le 2`$.
+### Track 4: Constant Sharpening & Conditional MRSTT Extensions
 
-### Track D: Attacking Zone C — Where Singmaster Actually Lives
+- **Archimedean constant sharpening (optional):** Tightening `420√(log t)`
+  toward the architecture infimum `27.07√(log t)` via unequal-weight Szegő /
+  multi-degree LP (constant-factor only; cannot beat the $1/2$ exponent).
+- **Parameterized MRSTT (`Outer/Parametric.lean`):** Parameterize
+  `Equidistribution`, `Fourier2D`, `Covariance`, and `DistanceBound` so
+  `VinogradovExpSumParam γ` ($\gamma > 1$) yields
+  $N(t) = O(\log t / (\log\log t)^{\gamma - \delta})$ cleanly in Lean 4. Do
+  **not** try to push MRSTT's `DistanceBound`/`Covariance` to polylog
+  $m \ge (\log n)^A$ (structurally blocked for $A_0 \le 2$).
 
-All analytic, $`p`$-adic, and Bombieri–Pila methods stop at the Zone C wall
-$`m \approx \sqrt{\log t}`$ ($`n \approx e^m`$). A genuine proof or disproof of
-Singmaster's conjecture requires breaking **at least one** of three fronts in
-Zone C:
+---
 
-1.  **Global rough-part / multi-block rigidity (beyond single-prime
-    certificates)**:
-    *   H3's single-prime certificate (`no_larger_column_of_large_prime`) misses
-        $`1/e \approx 36.8\%`$ of blocks in Zone C.
-    *   Instead of bounding the largest prime factor of one block, a
-        breakthrough route must exploit the **joint** constraint that *every*
-        factor in $`(n_1 - m_1, n_1]`$ is $`n_2`$-smooth
-        (`smooth_block_of_choose_eq`) AND simultaneously yields a globally
-        pairwise-coprime $`m_1 \times m_2`$ rough-part array
-        (`coprime_array_of_choose_eq`) whose row and column multipliers are
-        $`m_2`$-smooth. Notice empirically that even among close near-collisions
-        to $`10^{15}`$, \~31.4% of disjoint nearest-neighbor pairs still satisfy
-        $`n'`$-smoothness — so any proof along H3 must use the exact
-        multiplicative/additive rigidity of consecutive integers across all
-        primes $`p \le n_2`$, not smoothness alone.
-2.  **Uniform height bounds for the `m = 2` triangular equation (H8 fallback)**:
-    *   Because `(2, 7)` accounts for `> 98.6%` of the heuristic expectation
-        above $`10^{60}`$, proving `H2a` (or even just a uniform bound
-        $`\log n' \le (\log m')^{3/2 - \delta}`$ for `8 * C(n', m') + 1 = y^2`
-        across all $`m' \ge 3`$) is the cleanest isolated testbed for Zone C.
-    *   Even conditionally, finding a *non-tautological* arithmetic-geometry
-        conjecture (stronger than fixed-genus Vojta or Uniform Mordell–Lang,
-        which fail because
-        $`g(C_{2,m'}) = \lfloor (m'-1)/2 \rfloor \to \infty`$) that implies
-        uniform height bounds on hyperelliptic curves
-        $`y^2 = 8 \binom{x}{m'} + 1`$ remains completely open.
-3.  **Search / statistical continuation (`(2, 7)` and algebraic families)**:
-    *   The dominant individual pair beyond our $`10^{68}`$ exhaustive check is
-        `(2, 7)`, now cleared to $`10^{90}`$, leaving `(2, 9)` / `(2, 11)` as
-        the next leading terms above $`10^{68}`$.
-    *   If searching for a *counterexample* (`N(t) ≥ 10`), random collisions are
-        negligible (residual `3.18e-30`), so only discovering a new parametric
-        algebraic identity (generalizing Lind–Singmaster, or yielding a triple
-        collision) could produce large $`N(t)`$.
+## Condensed Do-Not-Repeat Dead-End Checklist
 
-## Do-Not-Repeat Dead-End Checklist
+*(See [closed_paths_and_frontier.md](closed_paths_and_frontier.md) §4 for the
+full **63-path** quantitative ledger.)*
 
-Before attempting a new proof in Lean or on paper, check these verified traps so
-effort is not wasted:
+- **Hybrid adelic / $p$-adic determinant methods (`I.8`, `I.9`, `X.1–X.6`):**
+  $C_t$ is $p$-adically 2-dimensional (Shadow Nullstellensatz gives $v_q(\det) = 0$
+  for all $\deg_n < m_j$); full curve ideals have exchange rate
+  $\log T / (L + \log m!) < 1$; congruence lattices are tautologically
+  $\{P : T \mid P(n)\}$.
+- **Pure curve-counting / o-minimality / Huxley (`I.1–I.5`, `XI.1–XI.3`):**
+  Total Archimedean blindness for $m \le \sqrt{L/(2\pi)}$; curvature $2L/m^3$
+  raises $|\Delta^k F|$ vs $2^x$; Wilkie $(\log H)^\kappa$ has $\kappa \ge 1$.
+- **2025–2026 smooth/anatomy/unlikely-intersection papers (`VII.1–IX.3`):**
+  Tao `2603.27990` stops at the exact same sieve square-root barrier eq. (4.4);
+  Tao–Teräväinen `2512.01739` covers $u \le 4.7$ vs our $u \approx 2172$;
+  BNPZ26 `2605.21221` Thm 1.2 needs $k \ge \exp((\log n)^{2/3+\varepsilon})$;
+  Pascadi `2505.00653` needs $\kappa \ge 50.3 \gg 2A \in [1.5, 8]$;
+  Campagna–Dill–Wilms `2607.15741` inherits Subspace Theorem $|S|$-blowup.
+- **Density-to-pointwise leak-back (`VI.1`, `VI.2`, `VI.7`):**
+  One outlier $t_0$ of multiplicity $r$ puts $\le 1$ point on each of
+  $\binom{r}{h}$ distinct curves ($h$-Tuple Curve Fallacy).
+- **Lind–Singmaster `ε`/`δ` vacuity, plain `abc`, Matveev, Runge, & kernel `Nat.choose`:**
+  `OuterUniquenessAt` is false for $\varepsilon \ge 1/3$ (sharp form false for
+  $\varepsilon > 0.18449511$); `UniformCollisionHeightBound` requires
+  $0 < \delta < 1/2$; Runge never applies to binomials (`II.1`); use
+  multiplicative-recurrence `fastChoose` inside the Lean kernel, never
+  `Nat.choose` or `native_decide`.
 
-*   **Lind–Singmaster `ε` and `δ` vacuity traps**:
-    *   Never state `OuterUniqueness` for all $`\varepsilon \in (0, 1)`$:
-        `not_outerUniquenessAt_of_ge_one_third` proves it is **false** for all
-        $`\varepsilon \ge 1/3`$, and
-        `not_sharpOuterUniquenessAt_of_ge_nineteen_hundredths` disproves the
-        sharp `t > 24310` form for $`\varepsilon > 0.18449511`$.
-    *   Never state `UniformCollisionHeightBound δ` for $`\delta \ge 1/2`$: the
-        exact non-vacuous bijection is
-        $`0 < \delta < 1/2 \leftrightarrow 0 < \varepsilon_*(\delta) < 1/3`$.
-*   **Three proved Diophantine dead ends (H8)**:
-    *   **Plain `abc` and midpoint power differences**: Always give quality
-        $`q \approx 2/3 < 1`$ (for $`m = 2`$) or
-        $`q \approx (1 + 1/m - 1/m')^{-1} < 1`$ generically. Note that
-        `t / rad(t)` is bounded by `q^2` (not `q`!) for `q^2 | t`
-        (counterexample `C(20000, 5)`).
-    *   **Linear forms in logarithms (Matveev / Lang–Waldschmidt)**: The
-        midpoint form $`\Lambda = m\log N - m'\log N' + \log(m'!/m!)`$ is
-        $`\Theta(m'^3 / n'^2)`$, strictly larger than even conjectural
-        Lang–Waldschmidt lower bounds $`(N')^{-(1 + m'/m)(1+\varepsilon)}`$
-        (exponent $`1 + m'/m > 2`$).
-    *   **Runge's method for binomials**: Never applies for any `2 ≤ m < m'`,
-        because `m'!/m!` is never a $`p`$-th power (Erdős–Selfridge 1975 +
-        Vahlen–Capelli), leaving a single $`\mathbb{Q}`$-place at infinity.
-*   **Naive H3 formulas**:
-    *   Do not state naive Lemma (iii) as `m_i ≤ (1 + o(1)) m_1 / θ` globally
-        (fails in the interior); use `large_prime_column_bound`
-        (`m₂ * log(n₁^θ / m₂) ≤ m₁ * log n₁`).
-    *   Do not use `p > n^(m/(m+1))` as a large-prime certificate (fails at
-        `C(15, 5) = 3003`, `p = 13`); use `choose p (m₁ + 1) > t`
-        (`no_larger_column_of_large_prime`).
-    *   In Gaussian binomials, `N_q(t) ≤ 2` has **zero** exceptions for all
-        `q ≥ 2, t ≥ 2` (Zsigmondy's `(2, 6)` case is disjoint by finite
-        check).
-*   **H9 falling factorials as a shortcut**:
-    *   Runge applies whenever `gcd(m, m') ≥ 2` (not just `m | m'`), yet on
-        non-divisible pairs the height threshold explodes as `b^Ω(b)`, and the
-        coprime slice `gcd(m, m') = 1` suffers the exact same Zone C wall as
-        binomials.
-*   **Bridging MRSTT with finite search (`H7 + MRSTT`)**:
-    *   `T₀(ε)` in the baseline package is non-explicit due to compactness in
-        `ZetaBounds.lean` AND a 4-exponential tower from `k ≥ 6.13e7`. Even an
-        explicitized MRSTT could not meet `10^68` (or pure-kernel `10^15`).
-*   **Pure-kernel Lean `Nat.choose` trap**:
-    *   `@[csimp]` is ignored by the Lean kernel. Always use
-        multiplicative-recurrence `fastChoose` (kernel GMP `Nat.mul`/`Nat.div`)
-        and balanced binary trees, never `Nat.choose` or `native_decide`. (At
-        $`10^{30}`$, even `m ≥ 4` has `73,007,490` rows, infeasible in the
-        kernel without formalized Diophantine curves.)
+---
 
 ## Lean 4 Engineering Rules for This Package
 
-1.  Every `.lean` file MUST begin with `module`, use `public import ...`, and
-    wrap declarations in `@[expose] public section`.
-2.  **Never `import SingmastersConjecture`** from inside
-    `SingmastersConjecture/Outer/` (circular import). Import `Outer.Basic` or
-    baseline modules directly.
-3.  Respect `warningAsError = true` and `weak.linter.mathlibStandardSet = true`:
-    line length `≤ 100` chars, no `open Classical` (use `classical` tactic), no
-    `set_option`, no `native_decide`, no `sorry`/`admit`/custom
-    axioms/`@[extern]`/`@[implemented_by]`.
-4.  Register every new module in
-    [SingmastersConjecture.lean](../SingmastersConjecture.lean), add flagship
-    theorems to `keyTheorems` in
-    [AxiomAudit.lean](../SingmastersConjecture/AxiomAudit.lean), and verify the
-    full package with `lake build`.
+1. **Mandatory 15-line Apache 2.0 header** on every `.lean` file (exact template
+   in [AGENTS.md](../AGENTS.md) §4).
+2. Every `.lean` file MUST begin (after the header) with `module`, use
+   `public import ...`, and wrap declarations in `@[expose] public section`.
+3. **Never `import SingmastersConjecture`** from inside
+   `SingmastersConjecture/Outer/` or `SingmastersConjecture/FourFive/` (circular
+   import). Import `Outer.Basic` or specific submodules directly.
+4. Respect `warningAsError = true` and `weak.linter.mathlibStandardSet = true`:
+   line length `≤ 100` chars, no `open Classical` (use `classical` tactic), no
+   `set_option`, no `native_decide`, no `sorry`/`admit`/custom
+   axioms/`@[extern]`/`@[implemented_by]`.
+5. Register every new module in
+   [SingmastersConjecture.lean](../SingmastersConjecture.lean), add flagship
+   theorems to `keyTheorems` in
+   [AxiomAudit.lean](../SingmastersConjecture/AxiomAudit.lean), and verify the
+   full package with `lake build`.
