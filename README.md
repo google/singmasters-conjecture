@@ -63,7 +63,11 @@ certifications (all checked at compile time by
     [ComplexCurve.lean](SingmastersConjecture/Outer/StrongGlobalBound/ComplexCurve.lean)
     for the intermediate Picard–Cauchy divided-difference bound
     $`N(t) = O(\log t \, (\log\log\log t)^2 / (\log\log t)^3)`$
-    (`multiplicity_le_strong_global_bound`, `C = 25000`, `T ≥ 16`).
+    (`multiplicity_le_strong_global_bound`, `C = 25000`, `T ≥ 16`). A
+    concise, self-contained human-readable writeup of the
+    $`N(t) = O(\sqrt{\log t})`$ proof architecture is available in
+    [docs/sqrt_log_bound_proof.pdf](docs/sqrt_log_bound_proof.pdf) (29 pages,
+    with an explicit Lean 4 correspondence table in Appendix B).
 
 *   **Unconditional Prime-Anatomy Multiplicity Bounds & Two-Sided Pinch**:
     [PrimeAnatomyBounds.lean](SingmastersConjecture/Outer/PrimeAnatomyBounds.lean)
@@ -228,6 +232,12 @@ certifications (all checked at compile time by
 
 ## Documentation
 
+*   [Human-Readable Proof of N(t) = O(√(log t)) (PDF)](docs/sqrt_log_bound_proof.pdf):
+    Concise 29-page mathematical exposition of the unconditional
+    $`N(t) = O(\sqrt{\log t})`$ proof architecture (modulo cited published
+    theorems), featuring an upfront All-Order Hermite–Padé Wronskian Stability
+    theorem, full proofs of all new analytic, Bombieri–Pila, Hermite–Padé, and
+    Pólya–ECT estimates, and a Lean 4 correspondence table in Appendix B.
 *   [Agent Onboarding & Research Guide](AGENTS.md): Authoritative entrypoint for
     AI coding and research agents — verified Lean 4 state, mandatory Two-Door
     Frontier pre-flight rule, active tracks, Lean 4 compliance/license rules,
